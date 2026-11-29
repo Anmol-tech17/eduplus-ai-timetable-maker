@@ -37,7 +37,7 @@
       <div class="nav-section-label">Notices</div>
       <div class="nav-item" id="nav-student-notices" onclick="showPanel('student-notices')" role="button" tabindex="0">
         <span class="nav-item-icon">📢</span> Notices
-        <span class="nav-item-badge">1</span>
+        <span class="nav-item-badge" id="student-notices-nav-badge">1</span>
       </div>
       <div class="nav-section-label">Support</div>
       <div class="nav-item" id="nav-student-query" onclick="showPanel('student-query')" role="button" tabindex="0">
@@ -184,7 +184,7 @@
               </div>
               <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-2);">
                 <button class="btn btn-secondary w-full" onclick="showPanel('student-timetable')">📅 View Full Week Timetable</button>
-                <button class="btn btn-secondary w-full" onclick="showPanel('student-notices')">📢 View Notices (1 new)</button>
+                <button class="btn btn-secondary w-full" id="btn-view-notices" onclick="showPanel('student-notices')">📢 View Notices (1 new)</button>
                 <button class="btn btn-secondary w-full" onclick="showPanel('student-query')">❓ Submit a Query</button>
               </div>
             </div>
@@ -272,6 +272,20 @@
           <h1 class="section-title">Notices &amp; Cancellations</h1>
         </div>
 
+        <!-- Live notices (shown when the backend is connected) -->
+        <div id="student-notices-live" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Timetable Updates</div>
+              <span class="badge badge-warning hidden" id="student-notices-new-badge"></span>
+            </div>
+            <div class="card-body" id="student-notices-live-body" style="display: flex; flex-direction: column; gap: var(--sp-3);"></div>
+          </div>
+        </div>
+
+        <!-- Demo notices (shown only when the backend is offline) -->
+        <div id="student-notices-demo">
+
         <div class="card">
           <div class="card-header">
             <div class="card-title">Active Notices</div>
@@ -318,6 +332,7 @@
         <div class="alert alert-info" role="note" style="margin-top: var(--sp-4);">
           <span class="alert-icon">ℹ</span>
           <span>Only notices relevant to Year 3, Division A, Batch B1 are shown. Other batches or divisions may have different cancellations.</span>
+        </div>
         </div>
       </section>
 

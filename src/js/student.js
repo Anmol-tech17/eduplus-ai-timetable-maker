@@ -41,6 +41,85 @@ const LUNCH_SLOT = 'TS6';
 
 let _liveStudentSessions = null;
 
+// Escape untrusted text before placing it in innerHTML.
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+// Backend timestamps are naive UTC (no "Z"); append it for correct local display.
+function parseServerDate(value) {
+  if (!value) return null;
+  const str = String(value);
+  return new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(str) ? str : str + 'Z');
+}
+function formatWhen(value) {
+  const d = parseServerDate(value);
+  if (!d || isNaN(d)) return '';
+  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+// ─── LIVE NOTICES ─────────────────────────────────────────────────────────────
+// Real notices = timetable versions published for this student's scope. Students
+// can only ever receive published versions from the API. Session-level
+// cancellation/substitution notices have no backend yet, so none are invented.
+const NOTICE_SEEN_KEY = `eduplus_notice_seen_${_studentUser?.id || _studentUser?.email || 'student'}`;
+function getNoticeSeenAt() {
+  try { const v = localStorage.getItem(NOTICE_SEEN_KEY); return v ? new Date(v) : null; } catch (_) { return null; }
+}
+function markNoticesSeen() {
+  try { localStorage.setItem(NOTICE_SEEN_KEY, new Date().toISOString()); } catch (_) { /* ignore */ }
+}
+
+let _liveNoticeVersions = null; // null = backend not connected (demo notices stay visible)
+
+function renderLiveNotices(opts = {}) {
+  if (_liveNoticeVersions === null) return;
+  const demo = document.getElementById('student-notices-demo');
+  const live = document.getElementById('student-notices-live');
+  const body = document.getElementById('student-notices-live-body');
+  if (!live || !body) return;
+  if (demo) demo.classList.add('hidden');
+  live.classList.remove('hidden');
+
+  const published = _liveNoticeVersions
+    .filter(v => v.status === 'published')
+    .sort((a, b) => parseServerDate(b.published_at || b.created_at) - parseServerDate(a.published_at || a.created_at));
+
+  const seenAt = getNoticeSeenAt();
+  const unread = published.filter(v => !seenAt || parseServerDate(v.published_at || v.created_at) > seenAt).length;
+
+  if (published.length === 0) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📢</div><div class="empty-state-title">No published timetable yet</div><div class="empty-state-desc">You'll see an update here as soon as your timetable is published.</div></div>`;
+  } else {
+    body.innerHTML = published.map(v => `
+      <div class="announcement" role="note">
+        <span style="font-size:16px">📅</span>
+        <div>
+          <strong>Timetable published:</strong> ${esc(v.label || `Version ${v.version_number}`)} — Semester ${esc(v.semester)}, ${esc(v.academic_year_code)}.
+          <br /><span style="font-size: var(--text-xs); color: var(--gray-500);">Published: ${esc(formatWhen(v.published_at || v.created_at))}</span>
+        </div>
+      </div>`).join('') +
+      `<div style="font-size: var(--text-xs); color: var(--gray-400);">Cancellation and substitution notices for individual sessions are not available yet.</div>`;
+  }
+
+  // The in-card "N new" pill reflects what was unread when the panel opened.
+  const newBadge = document.getElementById('student-notices-new-badge');
+  if (newBadge) { newBadge.textContent = `${unread} new`; newBadge.classList.toggle('hidden', unread === 0); }
+
+  // Opening the panel marks everything as read; background refreshes do not.
+  if (opts.markSeen) markNoticesSeen();
+
+  // Sidebar badge + home shortcut reflect unread state AFTER any mark-as-read.
+  const seenNow = getNoticeSeenAt();
+  const unreadNow = published.filter(v => !seenNow || parseServerDate(v.published_at || v.created_at) > seenNow).length;
+  const navBadge = document.getElementById('student-notices-nav-badge');
+  if (navBadge) { navBadge.textContent = unreadNow; navBadge.style.display = unreadNow > 0 ? '' : 'none'; }
+  const homeBtn = document.getElementById('btn-view-notices');
+  if (homeBtn) homeBtn.textContent = unreadNow > 0 ? `📢 View Notices (${unreadNow} new)` : '📢 View Notices';
+}
+
 async function initStudentLiveTimetable() {
   if (!window.EduPlusAPI) return;
   try {
@@ -48,6 +127,8 @@ async function initStudentLiveTimetable() {
     if (!isLive) return;
 
     const versions = await window.EduPlusAPI.getVersions({ limit: 10 });
+    _liveNoticeVersions = Array.isArray(versions) ? versions : [];
+    renderLiveNotices();
     if (!versions || versions.length === 0) return;
 
     const targetVer = versions.find(v => v.status === 'published') || versions[0];
@@ -103,6 +184,7 @@ function showPanel(name) {
   if (name === 'student-timetable') renderStudentGrid();
   if (name === 'student-today')     renderStudentToday();
   if (name === 'student-home')      renderStudentHome();
+  if (name === 'student-notices')   renderLiveNotices({ markSeen: true });
 }
 
 async function signOut() {
@@ -316,14 +398,14 @@ function renderQueryHistory() {
     ${_studentQueries.map(q => `
       <div style="padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
         <div style="display:flex; justify-content: space-between; align-items:flex-start; gap: 8px;">
-          <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1;">${q.query}</div>
+          <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1;">${esc(q.query)}</div>
           <span class="status-pill status-pending" style="flex-shrink:0; font-size: 9px;">
             <span class="status-dot"></span> Pending
           </span>
         </div>
         <div style="font-size: 10px; color: var(--gray-400); margin-top: 4px;">
           ${new Date(q.submittedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
-          &bull; <em>${q.mockNote || 'Automated ML responses not yet available.'}</em>
+          &bull; <em>${esc(q.mockNote || 'Automated ML responses not yet available.')}</em>
         </div>
       </div>`).join('')}`;
 }

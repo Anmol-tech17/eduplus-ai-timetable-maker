@@ -208,7 +208,7 @@
                   ⚙ Generate New Timetable
                 </button>
                 <button class="btn btn-secondary w-full" onclick="showPanel('conflicts')">⚠ View Conflict Report (3 issues)</button>
-                <button class="btn btn-secondary w-full" onclick="showPanel('requests')">📬 Review Teacher Requests (2 pending)</button>
+                <button class="btn btn-secondary w-full" id="btn-review-requests" onclick="showPanel('requests')">📬 Review Teacher Requests (2 pending)</button>
               </div>
             </div>
           </div>
@@ -859,11 +859,10 @@
           </div>
         </div>
 
-        <div class="alert alert-info" role="note" style="margin-bottom: var(--sp-5);">
+        <div class="alert alert-info" role="note" id="requests-mode-banner" style="margin-bottom: var(--sp-5);">
           <span class="alert-icon">ℹ</span>
-          <span>
-            <strong>Mock requests only.</strong> In the real system, approving a request would trigger a repair operation using the constraint solver.
-            Approve/Reject actions here update local demo state only — no backend call is made.
+          <span id="requests-mode-text">
+            <strong>Demo requests only.</strong> The backend is not connected, so Approve/Reject here update local demo state only.
           </span>
         </div>
 
