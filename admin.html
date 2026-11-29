@@ -58,6 +58,10 @@
         <span class="nav-item-icon">📬</span> Request Inbox
         <span class="nav-item-badge" id="request-count-badge">2</span>
       </div>
+      <div class="nav-item" id="nav-queries" onclick="showPanel('queries')" role="button" tabindex="0">
+        <span class="nav-item-icon">💬</span> Query Inbox
+        <span class="nav-item-badge" id="query-count-badge">0</span>
+      </div>
 
       <div id="nav-admin-section">
         <div class="nav-section-label">Administration</div>
@@ -868,6 +872,21 @@
 
         <div class="card" id="requests-card">
           <div id="requests-list"><!-- Populated by JS --></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- PANEL: QUERY INBOX                                                  -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section id="panel-queries" class="panel hidden" aria-label="Teacher and student query inbox">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Query Inbox</h1>
+            <p class="section-desc">Questions from teachers and students in your department</p>
+          </div>
+        </div>
+        <div class="card">
+          <div id="queries-list"></div>
         </div>
       </section>
 

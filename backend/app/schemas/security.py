@@ -14,6 +14,11 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 RoleType = Literal["admin", "coordinator", "teacher", "student"]
 TeacherRequestType = Literal["availability", "reschedule", "substitution", "cancellation"]
 TeacherRequestStatus = Literal["pending", "approved", "rejected"]
+QueryCategory = Literal[
+    "timetable", "room", "conflict", "workload",
+    "next-class", "timetable-change", "cancellation", "elective", "other",
+]
+QueryStatus = Literal["open", "answered"]
 
 
 # ---------------------------------------------------------------------------
@@ -149,5 +154,36 @@ class TeacherRequestOut(BaseModel):
     status: str
     reviewed_by: Optional[UUID] = None
     review_comment: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# User Queries (teacher / student questions answered by coordinators)
+# ---------------------------------------------------------------------------
+
+class UserQueryCreate(BaseModel):
+    category: QueryCategory
+    message: str = Field(..., min_length=5, max_length=1000)
+
+
+class UserQueryRespond(BaseModel):
+    response: str = Field(..., min_length=1, max_length=2000)
+
+
+class UserQueryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    submitted_by: Optional[UUID] = None
+    submitter_name: Optional[str] = None
+    submitter_role: str
+    department_id: UUID
+    category: str
+    message: str
+    status: str
+    response: Optional[str] = None
+    responded_by: Optional[UUID] = None
+    responded_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime

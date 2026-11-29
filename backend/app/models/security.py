@@ -88,6 +88,38 @@ class TeacherRequest(Base):
     department = relationship("Department")
 
 
+class UserQuery(Base):
+    """
+    Questions submitted by teachers and students about timetables, rooms or
+    schedule changes. Routed to the submitter's department and answered by a
+    coordinator/admin (no automated/ML answering).
+    """
+    __tablename__ = "user_queries"
+
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    submitted_by = Column(Uuid, ForeignKey("user_accounts.id", ondelete="SET NULL"), nullable=True, index=True)
+    submitter_role = Column(String(32), nullable=False)  # 'teacher' or 'student'
+    department_id = Column(Uuid, ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True)
+    category = Column(String(32), nullable=False)
+    message = Column(Text, nullable=False)
+    status = Column(String(32), nullable=False, default="open")  # 'open', 'answered'
+    response = Column(Text, nullable=True)
+    responded_by = Column(Uuid, ForeignKey("user_accounts.id", ondelete="SET NULL"), nullable=True)
+    responded_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("submitter_role IN ('teacher', 'student')", name="chk_user_query_role"),
+        CheckConstraint("status IN ('open', 'answered')", name="chk_user_query_status"),
+        Index("idx_user_query_dept_status", "department_id", "status"),
+    )
+
+    submitter = relationship("UserAccount", foreign_keys=[submitted_by])
+    responder = relationship("UserAccount", foreign_keys=[responded_by])
+    department = relationship("Department")
+
+
 class RevokedToken(Base):
     """
     Persistent JWT revocation table shared across all application workers.

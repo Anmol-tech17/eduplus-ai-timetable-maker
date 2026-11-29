@@ -54,7 +54,7 @@ It replaces manual spreadsheet-based timetable creation by combining:
 | Security | `passlib` (`pbkdf2_sha256`), `PyJWT>=2.8.0` (`HS256`), `secrets` CSRF | Persistent revocation & login rate-limiting in PostgreSQL |
 | HTTP Client | `httpx>=0.27.0` | Used for Gemini REST calls and FastAPI `TestClient` |
 | Frontend | Vanilla HTML5, CSS3 (`src/css/style.css`), ES2020 JS (`src/js/*.js`) | Zero frontend build step required |
-| Testing | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0` | 106 backend tests across 11 test files |
+| Testing | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, Playwright (`e2e/`) | 123 backend tests across 12 test files (122 pass; 1 hard-codes PostgreSQL 18) + 6 opt-in browser E2E tests |
 
 ### High-Level Request & Data Flow
 ```text
@@ -147,14 +147,14 @@ Eduplus AI Timetable Maker/
     │   │                               # academic_years.py, divisions.py, batches.py, subjects.py,
     │   │                               # teachers.py, rooms.py, timetable.py, ai.py
     │   └── seed/seed_data.py           # Idempotent AIML baseline seed (dept, faculty, rooms, 4 role accounts)
-    └── tests/                          # 11 pytest suites (106 tests total) + conftest.py
+    └── tests/                          # 12 pytest suites (123 tests total) + conftest.py
 ```
 
 ---
 
 ## 6. Database Architecture and Migrations
 
-PostgreSQL 18 holds **29 physical tables** managed via Alembic (current head: `c4e8a12f9b03`):
+PostgreSQL 18 holds **29 physical tables** managed via Alembic (current head: `d9b2f4a6c701`):
 
 ### Table Groups & Key Relationships
 - **Academic Hierarchy (`models/academic.py`):** `departments` → `academic_years` → `divisions` → `batches`; `departments` → `subjects` → `enrollment_groups` ↔ `enrollment_group_overlaps`.
@@ -172,6 +172,7 @@ PostgreSQL 18 holds **29 physical tables** managed via Alembic (current head: `c
 1. `5cc27eb93e43` — Initial baseline 22 entities
 2. `a7f3c91e2b14` — Phase 6: `coordinator` role, `full_name`, `can_approve_timetable`, `timetable_versions` approval columns/statuses, `teacher_requests`
 3. `c4e8a12f9b03` — Phase 7: `revoked_tokens`, `login_attempts`, composite query indexes on `audit_logs`, `generation_runs`, and `timetable_versions`
+4. `d9b2f4a6c701` — `user_queries` (teacher/student queries answered by coordinators)
 
 ```bash
 # Apply all migrations
@@ -235,7 +236,7 @@ Every rule below is enforced server-side in `backend/app/api/deps.py` and the re
 |---|---|---|
 | `index.html` | Public | Real JWT login form, 4 test account quick-fill rows, expired-session (`?reason=session_expired`) & unauthorized (`?reason=unauthorized`) alert banners, offline demo fallback |
 | `admin.html` + `src/js/admin.js` | `admin`, `coordinator` | **Dashboard** (`overview`), **Timetable Grid** (`timetable`), **Generate & Validate** (`generate` — AI Scheduling Assistant, CP-SAT params, candidate list, validation report, AI explanation, Approval & Publication controls), **Conflicts** (`conflicts`), **Version Comparison & Repair** (`compare` — diff table, AI diff explanation, localized repair), **Teachers** (`teachers`), **Rooms & Labs** (`rooms`), **Request Inbox** (`requests`), plus Admin-only **Users & Roles** (`users`) and **Audit Logs** (`audit`) |
-| `teacher.html` + `src/js/teacher.js` | `teacher` | **My Timetable** (`my-timetable`, live published sessions filtered to self), **Today's Classes** (`today`), **Submit Request** (`submit-request`, wired to `POST /api/v1/requests`), **My Requests** (`my-requests`, wired to `GET /api/v1/requests`), **Submit Query** (`teacher-query`, prototype UI), **Notifications** (`notifications`, static UI) |
+| `teacher.html` + `src/js/teacher.js` | `teacher` | **My Timetable** (`my-timetable`, live published sessions filtered to self), **Today's Classes** (`today`), **Submit Request** (`submit-request`, wired to `POST /api/v1/requests`), **My Requests** (`my-requests`, wired to `GET /api/v1/requests`), **Submit Query** (`teacher-query`, wired to `/api/v1/queries`; answered by the department coordinator), **Notifications** (`notifications`, derived from reviewed requests) |
 | `student.html` + `src/js/student.js` | `student` | **Overview** (`student-home`), **My Timetable** (`student-timetable`, live published division/batch sessions), **Today's Classes** (`student-today`), **Notices** (`student-notices`, static UI), **Submit Query** (`student-query`, prototype UI) |
 
 ### Institutional Visual Design (`src/css/style.css`)
@@ -300,7 +301,7 @@ Every rule below is enforced server-side in `backend/app/api/deps.py` and the re
 | `GET` | `/api/v1/timetable/compare` | `admin`, `coordinator` | Structured diff (`added`, `removed`, `moved`, `unchanged`) between two versions |
 | `POST` | `/api/v1/timetable/repair` | `admin`, `coordinator` | Localized CP-SAT repair keeping frozen/unaffected sessions pinned |
 
-### AI Assistant & Teacher Requests (`api/v1/ai.py`, `api/v1/requests.py`)
+### AI Assistant, Teacher Requests & Queries (`api/v1/ai.py`, `api/v1/requests.py`, `api/v1/queries.py`)
 | Method | Endpoint | Auth / Roles | Purpose |
 |---|---|---|---|
 | `GET` | `/api/v1/ai/status` | `admin`, `coordinator` | Active LLM provider name, availability, capabilities |
@@ -309,6 +310,9 @@ Every rule below is enforced server-side in `backend/app/api/deps.py` and the re
 | `POST` | `/api/v1/requests` | `teacher` | Submit own availability/schedule change request |
 | `GET` | `/api/v1/requests[/{id}]` | `admin`, `coordinator`, `teacher` | View requests (`teacher`: own only; `coordinator`: own dept) |
 | `POST` | `/api/v1/requests/{id}/review` | `admin`, `coordinator` | Approve or reject a pending teacher request |
+| `POST` | `/api/v1/queries` | `teacher`, `student` | Submit a question, routed to the submitter's department (max 20 unanswered per user) |
+| `GET` | `/api/v1/queries[/{id}]` | all roles | View queries (`teacher`/`student`: own only; `coordinator`: own dept; `admin`: all) |
+| `POST` | `/api/v1/queries/{id}/respond` | `admin`, `coordinator` | Answer an open query (once) |
 
 ---
 
@@ -435,7 +439,7 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 python -m http.server 3000
 # Then open http://127.0.0.1:3000/index.html in a browser
 
-# Run the complete backend test suite (106 tests)
+# Run the complete backend test suite (123 tests)
 python -m pytest backend/tests -v
 
 # Run specific suites
@@ -505,10 +509,10 @@ Reported from Phase 7 full suite run (`python -m pytest backend/tests -q`, **106
 1. **Live Gemini API Verification Unverified:** All AI tests ran with `MockLLMProvider` or mocked `httpx` errors; live Gemini API behavior, latency, and JSON compliance remain unverified until tested with a real key.
 2. **Individual Student Elective Enrollment Not Modeled:** Schema has aggregate `EnrollmentGroup` counts but lacks `students` / `student_elective_enrollments` tables. Student timetable isolation currently filters by `Division` + division `Batch` records only and never guesses elective membership.
 3. **Docker Build & Live HTTPS/TLS Deployment Unverified:** Container build, Compose networking, and TLS termination have not been executed on a live Linux/Docker host.
-4. **No Automated Browser E2E Tests:** Frontend interactions (`index.html`, `admin.html`, `teacher.html`, `student.html`) are not covered by Playwright/Cypress; manual browser QA is required across all roles.
+4. **Browser E2E Tests Are Opt-In and Cover Only Part of the UI:** `e2e/` (Playwright; see `e2e/README.md`) covers request review, notifications, queries and XSS-safety for the four roles. It writes data, so it needs a dev/test database and `E2E_ALLOW_WRITES=1`. Timetable generation/publish/repair UI flows and cross-browser/mobile behaviour are not covered.
 5. **Single-Node Background Worker Pool:** Async generation uses an in-process `ThreadPoolExecutor` + DB lock. Multi-host horizontal scaling would require an external broker/queue (e.g., Celery/ARQ + Redis) and scheduled pruning of expired `revoked_tokens` / `login_attempts` rows.
-6. **Prototype UI Sections Remaining:** Student/Teacher **Submit Query** and **Notifications / Notices** tabs in `teacher.html` and `student.html` remain static/prototype UI (no backend ML query service or notification engine). PDF/Excel timetable export is not implemented.
-7. **Admin Request Inbox UI:** Backend `/api/v1/requests` endpoints are implemented and tested, while `admin.html` Request Inbox UI still displays local demo state when offline and should be verified against live requests during QA.
+6. **Remaining Prototype Gaps:** Queries are answered manually by coordinators/admins; there is **no automated/ML query answering**. Notifications cover reviewed requests (teacher) and published timetables (student) only; per-session cancellation/substitution notices have no backend API (`session_exceptions` has a table but no endpoints). PDF/Excel timetable export is not implemented.
+7. **Admin Request Inbox:** Wired to the live `/api/v1/requests` endpoints (Approve/Reject with optional note) and verified by `e2e/`. Approving a request records the decision only; it does **not** automatically move the session (use Version Comparison & Repair).
 8. **Not Security-Certified:** Application-level controls are implemented, but an independent security review and penetration test are required prior to public production deployment.
 
 ---

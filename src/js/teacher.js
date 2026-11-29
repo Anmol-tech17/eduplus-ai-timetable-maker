@@ -113,6 +113,7 @@ function showPanel(name) {
   if (name === 'today')        renderTodaySessions();
   if (name === 'my-requests')  renderMyRequests();
   if (name === 'notifications') renderNotifications({ markSeen: true });
+  if (name === 'teacher-query') loadLiveTeacherQueries();
 }
 async function signOut() {
   if (window.EduPlusAPI) {
@@ -387,15 +388,87 @@ function renderMyRequests() {
 }
 
 // ─── QUERY FORM ───────────────────────────────────────────────────────────────
+// Live mode: queries are saved to the backend and answered by the department
+// coordinator. Offline demo mode keeps the original local-only confirmation.
+let _myQueries = [];
+
+function queryHistoryItemHtml(q) {
+  const answered = q.status === 'answered';
+  const when = formatWhen(q.submittedAt);
+  return `
+    <div style="padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+      <div style="display:flex; justify-content: space-between; align-items:flex-start; gap: 8px;">
+        <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1; white-space: pre-wrap;">${esc(q.query)}</div>
+        <span class="status-pill ${answered ? 'status-published' : 'status-pending'}" style="flex-shrink:0; font-size: 9px;">
+          <span class="status-dot"></span> ${answered ? 'Answered' : 'Pending'}
+        </span>
+      </div>
+      ${answered && q.response ? `
+        <div style="margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--gray-50); font-size: var(--text-xs); color: var(--gray-700); white-space: pre-wrap;"><strong>Reply:</strong> ${esc(q.response)}</div>` : ''}
+      <div style="font-size: 10px; color: var(--gray-400); margin-top: 4px;">${esc(when)}${q.note ? ` &bull; <em>${esc(q.note)}</em>` : ''}</div>
+    </div>`;
+}
+
+function mapSavedQuery(q) {
+  return { id: q.id, category: q.category, query: q.message, status: q.status,
+           response: q.response || '', submittedAt: q.created_at };
+}
+
+function renderTeacherQueryHistory() {
+  const c = document.getElementById('tq-history');
+  if (!c) return;
+  if (_myQueries.length === 0) { c.innerHTML = ''; return; }
+  c.innerHTML = `<div style="font-size: var(--text-xs); font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Your Queries</div>` +
+    _myQueries.map(queryHistoryItemHtml).join('');
+}
+
+async function loadLiveTeacherQueries() {
+  if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
+  try {
+    const items = await window.EduPlusAPI.getQueries();
+    _myQueries = (Array.isArray(items) ? items : []).map(mapSavedQuery);
+    renderTeacherQueryHistory();
+  } catch (err) {
+    console.warn('[Teacher Dashboard] Failed loading queries:', err);
+  }
+}
+
 const tqForm = document.getElementById('teacher-query-form');
 if (tqForm) {
-  tqForm.addEventListener('submit', function(e) {
+  tqForm.addEventListener('submit', async function(e) {
     e.preventDefault();
     const text = document.getElementById('tq-text').value.trim();
-    if (!text) return;
-    document.getElementById('tq-success').classList.remove('hidden');
-    document.getElementById('tq-text').value = '';
-    document.getElementById('tq-category').value = '';
+    const category = document.getElementById('tq-category').value;
+    const success = document.getElementById('tq-success');
+    const btn = document.getElementById('tq-submit-btn');
+    success.classList.add('hidden');
+
+    const live = window.EduPlusAPI && window.EduPlusAPI.getStoredToken();
+    if (!live) {
+      // Offline demo mode (original behaviour).
+      if (!text) return;
+      success.classList.remove('hidden');
+      document.getElementById('tq-text').value = '';
+      document.getElementById('tq-category').value = '';
+      return;
+    }
+
+    if (!category) { showToast('Please select a query category.', 'error'); return; }
+    if (text.length < 5) { showToast('Please enter your question (at least 5 characters).', 'error'); return; }
+    if (text.length > 1000) { showToast('Your question is too long (maximum 1000 characters).', 'error'); return; }
+
+    btn.disabled = true;
+    try {
+      const saved = await window.EduPlusAPI.submitQuery({ category, message: text });
+      _myQueries.unshift(mapSavedQuery(saved));
+      tqForm.reset();
+      success.classList.remove('hidden');
+      renderTeacherQueryHistory();
+    } catch (err) {
+      showToast(`Failed to submit query: ${esc(err.message)}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
@@ -475,6 +548,7 @@ renderTeacherGrid('all');
 renderTodaySessions();
 renderMyRequests();
 renderNotifications();
+loadLiveTeacherQueries();
 
   // ─── EXPOSE TO WINDOW ────────────────────────────────────────────────────────
   window.showPanel = showPanel;

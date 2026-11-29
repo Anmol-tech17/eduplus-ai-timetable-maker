@@ -185,6 +185,7 @@ function showPanel(name) {
   if (name === 'student-today')     renderStudentToday();
   if (name === 'student-home')      renderStudentHome();
   if (name === 'student-notices')   renderLiveNotices({ markSeen: true });
+  if (name === 'student-query')     loadLiveStudentQueries();
 }
 
 async function signOut() {
@@ -362,52 +363,96 @@ function renderStudentSubjects() {
 }
 
 // ─── QUERY FORM ───────────────────────────────────────────────────────────────
-let _studentQueries = [...D.DEMO_STUDENT_QUERIES];
+// Live mode: queries are saved to the backend and answered by the department
+// coordinator. Offline demo mode keeps local demo data only.
+let _studentQueries = D.DEMO_STUDENT_QUERIES.map(q => ({
+  id: q.id, category: q.category, query: q.query, status: 'pending',
+  response: '', submittedAt: q.submittedAt,
+  note: q.mockNote || 'Demo data (backend offline).',
+}));
+
+function queryHistoryItemHtml(q) {
+  const answered = q.status === 'answered';
+  const when = formatWhen(q.submittedAt);
+  return `
+    <div style="padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+      <div style="display:flex; justify-content: space-between; align-items:flex-start; gap: 8px;">
+        <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1; white-space: pre-wrap;">${esc(q.query)}</div>
+        <span class="status-pill ${answered ? 'status-published' : 'status-pending'}" style="flex-shrink:0; font-size: 9px;">
+          <span class="status-dot"></span> ${answered ? 'Answered' : 'Pending'}
+        </span>
+      </div>
+      ${answered && q.response ? `
+        <div style="margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--gray-50); font-size: var(--text-xs); color: var(--gray-700); white-space: pre-wrap;"><strong>Reply:</strong> ${esc(q.response)}</div>` : ''}
+      <div style="font-size: 10px; color: var(--gray-400); margin-top: 4px;">${esc(when)}${q.note ? ` &bull; <em>${esc(q.note)}</em>` : ''}</div>
+    </div>`;
+}
+
+function mapSavedQuery(q) {
+  return { id: q.id, category: q.category, query: q.message, status: q.status,
+           response: q.response || '', submittedAt: q.created_at, note: '' };
+}
+
+async function loadLiveStudentQueries() {
+  if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
+  try {
+    const items = await window.EduPlusAPI.getQueries();
+    _studentQueries = (Array.isArray(items) ? items : []).map(mapSavedQuery);
+    renderQueryHistory();
+  } catch (err) {
+    console.warn('[Student Dashboard] Failed loading queries:', err);
+  }
+}
 
 const sqForm = document.getElementById('student-query-form');
 if (sqForm) {
-  sqForm.addEventListener('submit', function(e) {
+  sqForm.addEventListener('submit', async function(e) {
     e.preventDefault();
     const text = document.getElementById('sq-text').value.trim();
     const cat  = document.getElementById('sq-category').value;
+    const btn  = document.getElementById('sq-submit-btn');
+    document.getElementById('sq-success').classList.add('hidden');
     if (!text) { showToast('Please enter your question.', 'error'); return; }
 
-    const newQuery = {
-      id: `SQ${Date.now()}`,
-      submittedBy: _studentUser?.studentId || 'STU2301045',
-      submitterName: _studentUser?.name || 'Sneha Patel',
-      query: text,
-      category: cat,
-      status: 'pending',
-      submittedAt: new Date().toISOString(),
-      mockNote: 'Query solving via ML model is planned for a future phase.',
-    };
-    _studentQueries.unshift(newQuery);
+    const live = window.EduPlusAPI && window.EduPlusAPI.getStoredToken();
+    if (!live) {
+      // Offline demo mode (original behaviour).
+      _studentQueries.unshift({
+        id: `SQ${Date.now()}`, category: cat, query: text, status: 'pending', response: '',
+        submittedAt: new Date().toISOString(), note: 'Demo data (backend offline).',
+      });
+      document.getElementById('sq-success').classList.remove('hidden');
+      sqForm.reset();
+      renderQueryHistory();
+      return;
+    }
 
-    document.getElementById('sq-success').classList.remove('hidden');
-    sqForm.reset();
-    renderQueryHistory();
+    if (!cat) { showToast('Please select a query category.', 'error'); return; }
+    if (text.length < 5) { showToast('Please enter your question (at least 5 characters).', 'error'); return; }
+    if (text.length > 1000) { showToast('Your question is too long (maximum 1000 characters).', 'error'); return; }
+
+    btn.disabled = true;
+    try {
+      const saved = await window.EduPlusAPI.submitQuery({ category: cat, message: text });
+      _studentQueries.unshift(mapSavedQuery(saved));
+      document.getElementById('sq-success').classList.remove('hidden');
+      sqForm.reset();
+      renderQueryHistory();
+    } catch (err) {
+      showToast(`Failed to submit query: ${esc(err.message)}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
 function renderQueryHistory() {
   const container = document.getElementById('sq-history');
-  if (!container || _studentQueries.length === 0) return;
+  if (!container) return;
+  if (_studentQueries.length === 0) { container.innerHTML = ''; return; }
   container.innerHTML = `
     <div style="font-size: var(--text-xs); font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Your Queries</div>
-    ${_studentQueries.map(q => `
-      <div style="padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
-        <div style="display:flex; justify-content: space-between; align-items:flex-start; gap: 8px;">
-          <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1;">${esc(q.query)}</div>
-          <span class="status-pill status-pending" style="flex-shrink:0; font-size: 9px;">
-            <span class="status-dot"></span> Pending
-          </span>
-        </div>
-        <div style="font-size: 10px; color: var(--gray-400); margin-top: 4px;">
-          ${new Date(q.submittedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
-          &bull; <em>${esc(q.mockNote || 'Automated ML responses not yet available.')}</em>
-        </div>
-      </div>`).join('')}`;
+    ${_studentQueries.map(queryHistoryItemHtml).join('')}`;
 }
 
 // ─── KEYBOARD NAV ─────────────────────────────────────────────────────────────
@@ -420,6 +465,7 @@ renderStudentHome();
 renderStudentGrid();
 renderStudentToday();
 renderQueryHistory();
+loadLiveStudentQueries();
 
   // ─── EXPOSE TO WINDOW ────────────────────────────────────────────────────────
   window.showPanel = showPanel;
