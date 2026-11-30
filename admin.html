@@ -58,6 +58,10 @@
         <span class="nav-item-icon">📬</span> Request Inbox
         <span class="nav-item-badge" id="request-count-badge">2</span>
       </div>
+      <div class="nav-item" id="nav-queries" onclick="showPanel('queries')" role="button" tabindex="0">
+        <span class="nav-item-icon">💬</span> Query Inbox
+        <span class="nav-item-badge" id="query-count-badge">0</span>
+      </div>
 
       <div id="nav-admin-section">
         <div class="nav-section-label">Administration</div>
@@ -208,7 +212,7 @@
                   ⚙ Generate New Timetable
                 </button>
                 <button class="btn btn-secondary w-full" onclick="showPanel('conflicts')">⚠ View Conflict Report (3 issues)</button>
-                <button class="btn btn-secondary w-full" onclick="showPanel('requests')">📬 Review Teacher Requests (2 pending)</button>
+                <button class="btn btn-secondary w-full" id="btn-review-requests" onclick="showPanel('requests')">📬 Review Teacher Requests (2 pending)</button>
               </div>
             </div>
           </div>
@@ -859,16 +863,30 @@
           </div>
         </div>
 
-        <div class="alert alert-info" role="note" style="margin-bottom: var(--sp-5);">
+        <div class="alert alert-info" role="note" id="requests-mode-banner" style="margin-bottom: var(--sp-5);">
           <span class="alert-icon">ℹ</span>
-          <span>
-            <strong>Mock requests only.</strong> In the real system, approving a request would trigger a repair operation using the constraint solver.
-            Approve/Reject actions here update local demo state only — no backend call is made.
+          <span id="requests-mode-text">
+            <strong>Demo requests only.</strong> The backend is not connected, so Approve/Reject here update local demo state only.
           </span>
         </div>
 
         <div class="card" id="requests-card">
           <div id="requests-list"><!-- Populated by JS --></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- PANEL: QUERY INBOX                                                  -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section id="panel-queries" class="panel hidden" aria-label="Teacher and student query inbox">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Query Inbox</h1>
+            <p class="section-desc">Questions from teachers and students in your department</p>
+          </div>
+        </div>
+        <div class="card">
+          <div id="queries-list"></div>
         </div>
       </section>
 

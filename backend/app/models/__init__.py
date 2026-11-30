@@ -40,6 +40,7 @@ from backend.app.models.security import (
     UserAccount,
     AuditLog,
     TeacherRequest,
+    UserQuery,
     RevokedToken,
     LoginAttempt,
 )
@@ -71,6 +72,7 @@ __all__ = [
     "UserAccount",
     "AuditLog",
     "TeacherRequest",
+    "UserQuery",
     "RevokedToken",
     "LoginAttempt",
 ]

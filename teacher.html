@@ -306,12 +306,12 @@
           <h1 class="section-title">Submit Query</h1>
         </div>
 
-        <div class="alert alert-warning" role="note" style="margin-bottom: var(--sp-5);">
-          <span class="alert-icon">⚠</span>
+        <div class="alert alert-info" role="note" style="margin-bottom: var(--sp-5);">
+          <span class="alert-icon">ℹ</span>
           <div>
-            <strong>Query solving via ML model is planned for a future phase.</strong>
-            Your query will be logged. Automated answers are <strong>not yet available</strong>.
-            An administrator may respond manually. This feature demonstrates the intended query submission interface.
+            <strong>Your query goes to your department coordinator.</strong>
+            Answers are written by a person; automated (ML) answers are not available yet.
+            You can read replies in "Your Queries" below.
           </div>
         </div>
 
@@ -338,9 +338,10 @@
                 <div id="tq-success" class="hidden" style="margin-bottom: var(--sp-4);">
                   <div class="alert alert-success" role="status">
                     <span class="alert-icon">✓</span>
-                    <span>Query submitted. An administrator will respond. Automated ML responses are not yet available.</span>
+                    <span>Query submitted. Your coordinator will reply here.</span>
                   </div>
                 </div>
+                <div id="tq-history" style="margin-bottom: var(--sp-4);"></div>
                 <button class="btn btn-primary w-full" type="submit" id="tq-submit-btn">Submit Query</button>
               </form>
             </div>

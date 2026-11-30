@@ -443,6 +443,26 @@
         body: JSON.stringify({ decision, comment }),
       });
     },
+
+    // ─── Queries (teacher/student questions answered by coordinators) ────────
+    async submitQuery(payload) {
+      return request("/queries", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async getQueries(status = null) {
+      const q = status ? `?status=${encodeURIComponent(status)}` : "";
+      return request(`/queries${q}`);
+    },
+
+    async respondToQuery(queryId, response) {
+      return request(`/queries/${encodeURIComponent(queryId)}/respond`, {
+        method: "POST",
+        body: JSON.stringify({ response }),
+      });
+    },
   };
 
   window.EduPlusAPI = EduPlusAPI;

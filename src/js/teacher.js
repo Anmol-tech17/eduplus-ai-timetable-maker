@@ -112,7 +112,8 @@ function showPanel(name) {
   if (name === 'my-timetable') renderTeacherGrid('all');
   if (name === 'today')        renderTodaySessions();
   if (name === 'my-requests')  renderMyRequests();
-  if (name === 'notifications') renderNotifications();
+  if (name === 'notifications') renderNotifications({ markSeen: true });
+  if (name === 'teacher-query') loadLiveTeacherQueries();
 }
 async function signOut() {
   if (window.EduPlusAPI) {
@@ -237,7 +238,47 @@ function renderTodaySessions() {
 }
 
 // ─── REQUEST FORM ─────────────────────────────────────────────────────────────
-let _myRequests = DEMO_REQUESTS.filter(r => r.submittedBy === TEACHER_ID);
+// Escape untrusted text before placing it in innerHTML.
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+// Backend timestamps are naive UTC (no "Z"); append it so the browser converts
+// to the viewer's local time correctly (e.g. IST) instead of misreading it.
+function parseServerDate(value) {
+  if (!value) return null;
+  const str = String(value);
+  return new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(str) ? str : str + 'Z');
+}
+function formatWhen(value) {
+  const d = parseServerDate(value);
+  if (!d || isNaN(d)) return '';
+  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+// Map a backend TeacherRequestOut into the shape the UI renders.
+function mapSavedRequest(saved) {
+  const typeLabel = saved.request_type.charAt(0).toUpperCase() + saved.request_type.slice(1);
+  return {
+    id: saved.id,
+    type: saved.request_type,
+    submittedBy: saved.teacher_id,
+    submitterName: saved.teacher_name || _teacherUser?.name || 'Teacher',
+    subject: `${typeLabel}${saved.day_name ? ' — ' + saved.day_name : ''}`,
+    details: saved.reason,
+    reviewComment: saved.review_comment || '',
+    status: saved.status,
+    submittedAt: saved.created_at,
+    reviewedAt: saved.status !== 'pending' ? saved.updated_at : null,
+    priority: 'normal',
+  };
+}
+
+let _myRequests = DEMO_REQUESTS
+  .filter(r => r.submittedBy === TEACHER_ID)
+  .map(r => ({ ...r, reviewedAt: r.status !== 'pending' ? (r.approvedAt || r.submittedAt) : null, reviewedBy: r.approvedBy || null }));
 
 const reqForm = document.getElementById('request-form');
 if (reqForm) {
@@ -262,26 +303,23 @@ if (reqForm) {
     const apiType = allowedTypes.includes(type) ? type : 'reschedule';
 
     if (window.EduPlusAPI && window.EduPlusAPI.getStoredToken()) {
+      const fullReason = `[${session}] ${reason}`;
+      if (fullReason.length > 1000) {
+        errorDiv.classList.remove('hidden');
+        errText.textContent = 'Reason is too long (maximum ~1000 characters including the session label).';
+        return;
+      }
       window.EduPlusAPI.submitTeacherRequest({
         request_type: apiType,
-        reason: `[${session}] ${reason}`,
+        reason: fullReason,
       }).then((saved) => {
-        _myRequests.unshift({
-          id: saved.id,
-          type: saved.request_type,
-          submittedBy: saved.teacher_id,
-          submitterName: saved.teacher_name || _teacherUser?.name || 'Teacher',
-          subject: `${saved.request_type.charAt(0).toUpperCase() + saved.request_type.slice(1)}`,
-          details: saved.reason,
-          status: saved.status,
-          submittedAt: saved.created_at,
-          priority: 'normal',
-        });
+        _myRequests.unshift(mapSavedRequest(saved));
         reqForm.reset();
         showToast('Request submitted to coordinator & persisted to backend.', 'success');
         renderMyRequests();
+        renderNotifications();
       }).catch((err) => {
-        showToast(`Failed to submit request: ${err.message}`, 'error');
+        showToast(`Failed to submit request: ${esc(err.message)}`, 'error');
       });
       return;
     }
@@ -308,22 +346,12 @@ async function loadLiveTeacherRequests() {
   if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
   try {
     const items = await window.EduPlusAPI.getTeacherRequests();
-    if (Array.isArray(items) && items.length > 0) {
+    // In live mode the server is the source of truth, including "no requests".
+    if (Array.isArray(items)) {
       _myRequests.length = 0;
-      items.forEach(saved => {
-        _myRequests.push({
-          id: saved.id,
-          type: saved.request_type,
-          submittedBy: saved.teacher_id,
-          submitterName: saved.teacher_name || _teacherUser?.name || 'Teacher',
-          subject: `${saved.request_type.charAt(0).toUpperCase() + saved.request_type.slice(1)}${saved.day_name ? ' — ' + saved.day_name : ''}`,
-          details: saved.reason + (saved.review_comment ? ` (Review: ${saved.review_comment})` : ''),
-          status: saved.status,
-          submittedAt: saved.created_at,
-          priority: 'normal',
-        });
-      });
+      items.forEach(saved => _myRequests.push(mapSavedRequest(saved)));
       renderMyRequests();
+      renderNotifications();
     }
   } catch (err) {
     console.warn('[Teacher Dashboard] Failed loading live requests:', err);
@@ -339,19 +367,20 @@ function renderMyRequests() {
   }
   card.innerHTML = _myRequests.map(r => `
     <div class="request-item">
-      <div class="request-dot dot-${r.status}"></div>
+      <div class="request-dot dot-${esc(r.status)}"></div>
       <div style="flex:1;">
         <div style="display:flex; gap:6px; align-items:center;">
-          <span class="badge ${r.type === 'reschedule' ? 'badge-brand' : r.type === 'substitution' ? 'badge-info' : 'badge-error'}">${r.type}</span>
+          <span class="badge ${r.type === 'reschedule' ? 'badge-brand' : r.type === 'substitution' ? 'badge-info' : 'badge-error'}">${esc(r.type)}</span>
         </div>
-        <div class="request-subject">${r.subject}</div>
-        <div class="request-details">${r.details}</div>
+        <div class="request-subject">${esc(r.subject)}</div>
+        <div class="request-details">${esc(r.details)}</div>
+        ${r.reviewComment ? `<div class="request-details"><em>Review note:</em> ${esc(r.reviewComment)}</div>` : ''}
         <div class="request-meta">
-          <span>🕒 ${new Date(r.submittedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>
+          <span>🕒 ${esc(formatWhen(r.submittedAt))}</span>
         </div>
         <div style="margin-top: 8px;">
           <span class="status-pill ${r.status === 'approved' ? 'status-published' : r.status === 'rejected' ? 'status-diagnostic' : 'status-pending'}">
-            <span class="status-dot"></span> ${r.status.charAt(0).toUpperCase() + r.status.slice(1)}
+            <span class="status-dot"></span> ${esc(r.status.charAt(0).toUpperCase() + r.status.slice(1))}
           </span>
         </div>
       </div>
@@ -359,35 +388,154 @@ function renderMyRequests() {
 }
 
 // ─── QUERY FORM ───────────────────────────────────────────────────────────────
+// Live mode: queries are saved to the backend and answered by the department
+// coordinator. Offline demo mode keeps the original local-only confirmation.
+let _myQueries = [];
+
+function queryHistoryItemHtml(q) {
+  const answered = q.status === 'answered';
+  const when = formatWhen(q.submittedAt);
+  return `
+    <div style="padding: 8px 0; border-bottom: 1px solid var(--gray-100);">
+      <div style="display:flex; justify-content: space-between; align-items:flex-start; gap: 8px;">
+        <div style="font-size: var(--text-xs); color: var(--gray-700); line-height: 1.5; flex:1; white-space: pre-wrap;">${esc(q.query)}</div>
+        <span class="status-pill ${answered ? 'status-published' : 'status-pending'}" style="flex-shrink:0; font-size: 9px;">
+          <span class="status-dot"></span> ${answered ? 'Answered' : 'Pending'}
+        </span>
+      </div>
+      ${answered && q.response ? `
+        <div style="margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--gray-50); font-size: var(--text-xs); color: var(--gray-700); white-space: pre-wrap;"><strong>Reply:</strong> ${esc(q.response)}</div>` : ''}
+      <div style="font-size: 10px; color: var(--gray-400); margin-top: 4px;">${esc(when)}${q.note ? ` &bull; <em>${esc(q.note)}</em>` : ''}</div>
+    </div>`;
+}
+
+function mapSavedQuery(q) {
+  return { id: q.id, category: q.category, query: q.message, status: q.status,
+           response: q.response || '', submittedAt: q.created_at };
+}
+
+function renderTeacherQueryHistory() {
+  const c = document.getElementById('tq-history');
+  if (!c) return;
+  if (_myQueries.length === 0) { c.innerHTML = ''; return; }
+  c.innerHTML = `<div style="font-size: var(--text-xs); font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Your Queries</div>` +
+    _myQueries.map(queryHistoryItemHtml).join('');
+}
+
+async function loadLiveTeacherQueries() {
+  if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
+  try {
+    const items = await window.EduPlusAPI.getQueries();
+    _myQueries = (Array.isArray(items) ? items : []).map(mapSavedQuery);
+    renderTeacherQueryHistory();
+  } catch (err) {
+    console.warn('[Teacher Dashboard] Failed loading queries:', err);
+  }
+}
+
 const tqForm = document.getElementById('teacher-query-form');
 if (tqForm) {
-  tqForm.addEventListener('submit', function(e) {
+  tqForm.addEventListener('submit', async function(e) {
     e.preventDefault();
     const text = document.getElementById('tq-text').value.trim();
-    if (!text) return;
-    document.getElementById('tq-success').classList.remove('hidden');
-    document.getElementById('tq-text').value = '';
-    document.getElementById('tq-category').value = '';
+    const category = document.getElementById('tq-category').value;
+    const success = document.getElementById('tq-success');
+    const btn = document.getElementById('tq-submit-btn');
+    success.classList.add('hidden');
+
+    const live = window.EduPlusAPI && window.EduPlusAPI.getStoredToken();
+    if (!live) {
+      // Offline demo mode (original behaviour).
+      if (!text) return;
+      success.classList.remove('hidden');
+      document.getElementById('tq-text').value = '';
+      document.getElementById('tq-category').value = '';
+      return;
+    }
+
+    if (!category) { showToast('Please select a query category.', 'error'); return; }
+    if (text.length < 5) { showToast('Please enter your question (at least 5 characters).', 'error'); return; }
+    if (text.length > 1000) { showToast('Your question is too long (maximum 1000 characters).', 'error'); return; }
+
+    btn.disabled = true;
+    try {
+      const saved = await window.EduPlusAPI.submitQuery({ category, message: text });
+      _myQueries.unshift(mapSavedQuery(saved));
+      tqForm.reset();
+      success.classList.remove('hidden');
+      renderTeacherQueryHistory();
+    } catch (err) {
+      showToast(`Failed to submit query: ${esc(err.message)}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
-function renderNotifications() {
+// Notifications are derived from real data: a notification appears when a
+// coordinator/admin has reviewed one of this teacher's requests. "New" means
+// reviewed since the teacher last opened this panel (tracked per teacher in
+// localStorage; if storage is unavailable everything simply counts as new).
+const NOTIF_SEEN_KEY = `eduplus_notif_seen_${_teacherUser?.id || _teacherUser?.email || TEACHER_ID}`;
+
+function getNotifSeenAt() {
+  try {
+    const v = localStorage.getItem(NOTIF_SEEN_KEY);
+    return v ? new Date(v) : null;
+  } catch (_) { return null; }
+}
+function markNotificationsSeen() {
+  try { localStorage.setItem(NOTIF_SEEN_KEY, new Date().toISOString()); } catch (_) { /* ignore */ }
+}
+
+function reviewedNotifications() {
+  return _myRequests
+    .filter(r => r.status !== 'pending' && r.reviewedAt)
+    .sort((a, b) => parseServerDate(b.reviewedAt) - parseServerDate(a.reviewedAt));
+}
+
+function updateNotificationBadge() {
+  const badge = document.querySelector('#nav-notifications .nav-item-badge');
+  if (!badge) return;
+  const seenAt = getNotifSeenAt();
+  const unread = reviewedNotifications().filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length;
+  badge.textContent = unread;
+  badge.style.display = unread > 0 ? '' : 'none';
+}
+
+function renderNotifications(opts = {}) {
   const card = document.getElementById('notifications-card');
   if (!card) return;
-  card.innerHTML = `
-    <div class="card-header"><div class="card-title">Notifications</div><span class="badge badge-error">1 new</span></div>
-    <div class="card-body">
-      <div class="request-item">
-        <div class="request-dot dot-approved"></div>
-        <div>
-          <div class="request-type-badge badge badge-success">Approved</div>
-          <div class="request-subject">Substitution Request — Math for AI, Thursday</div>
-          <div class="request-details">Your substitution request has been approved. Prof. Swati Joshi (TCH012) will cover the session on Thursday 08:00–09:00.</div>
-          <div class="request-meta"><span>🕒 19 Oct 2026, 16:30</span><span>Approved by Dr. Priya Sharma</span></div>
-        </div>
-      </div>
-    </div>`;
+  const items = reviewedNotifications();
+  const seenAt = getNotifSeenAt();
+  const unread = items.filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length;
+
+  if (items.length === 0) {
+    card.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">🔔</div><div class="empty-state-title">No notifications yet</div><div class="empty-state-desc">You'll be notified here when a coordinator reviews one of your requests.</div></div></div>`;
+  } else {
+    card.innerHTML = `
+      <div class="card-header"><div class="card-title">Notifications</div>${unread > 0 ? `<span class="badge badge-error">${unread} new</span>` : ''}</div>
+      <div class="card-body">
+        ${items.map(r => {
+          const approved = r.status === 'approved';
+          return `
+          <div class="request-item">
+            <div class="request-dot dot-${esc(r.status)}"></div>
+            <div>
+              <div class="request-type-badge badge ${approved ? 'badge-success' : 'badge-error'}">${approved ? 'Approved' : 'Rejected'}</div>
+              <div class="request-subject">${esc(r.subject)}</div>
+              <div class="request-details">${esc(approved ? 'Your request has been approved.' : 'Your request was not approved.')}${r.reviewComment ? ' ' + esc(r.reviewComment) : ''}</div>
+              <div class="request-meta"><span>🕒 ${esc(formatWhen(r.reviewedAt))}</span>${r.reviewedBy ? `<span>Reviewed by ${esc(r.reviewedBy)}</span>` : ''}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  // Opening the panel marks everything as read; background refreshes do not.
+  if (opts.markSeen) markNotificationsSeen();
+  updateNotificationBadge();
 }
 
 // ─── KEYBOARD NAV ─────────────────────────────────────────────────────────────
@@ -400,6 +548,7 @@ renderTeacherGrid('all');
 renderTodaySessions();
 renderMyRequests();
 renderNotifications();
+loadLiveTeacherQueries();
 
   // ─── EXPOSE TO WINDOW ────────────────────────────────────────────────────────
   window.showPanel = showPanel;

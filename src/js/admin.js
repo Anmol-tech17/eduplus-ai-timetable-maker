@@ -99,6 +99,7 @@
     teachers: 'Teachers',
     rooms: 'Rooms & Labs',
     requests: 'Request Inbox',
+    queries: 'Query Inbox',
     users: 'Users & Roles',
     audit: 'Audit Logs',
   };
@@ -133,6 +134,7 @@
     if (name === 'teachers') renderTeachers();
     if (name === 'rooms') renderRooms();
     if (name === 'requests') renderRequests();
+    if (name === 'queries') loadLiveQueries();
     if (name === 'generate') renderGeneratePanel();
     if (name === 'users') loadAdminUsers();
     if (name === 'audit') loadAuditLogs();
@@ -209,6 +211,8 @@
         await loadAcademicMetadata();
         await loadTimetableVersions();
         await checkAIStatus();
+        await loadLiveRequests();
+        await loadLiveQueries();
       } else {
         markOfflineMode();
       }
@@ -1108,48 +1112,240 @@
   }
 
   // ─── REQUEST INBOX ──────────────────────────────────────────────────────────
+  // Live mode: reads/reviews real teacher requests via /api/v1/requests (the
+  // backend enforces department isolation for coordinators). Demo mode (backend
+  // offline) keeps the original local-only behaviour.
   let _requests = [...DEMO_REQUESTS];
+  let _requestsAreLive = false;
+  let _reviewInFlight = false;
+
+  // Escape user-supplied text before it goes into innerHTML (teacher-typed
+  // reasons are untrusted and are displayed to admins/coordinators).
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+  }
+
+  // Backend timestamps are naive UTC (no "Z"); without it the browser would
+  // read them as local time and show the wrong hour.
+  function parseServerDate(value) {
+    if (!value) return null;
+    const str = String(value);
+    return new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(str) ? str : str + 'Z');
+  }
+
+  function formatRequestDate(value) {
+    const d = parseServerDate(value);
+    if (!d || isNaN(d)) return '';
+    return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function normalizeLiveRequest(r) {
+    const when = [r.day_name, r.time_slot_code].filter(Boolean).join(' · ');
+    const typeLabel = r.request_type.charAt(0).toUpperCase() + r.request_type.slice(1);
+    return {
+      id: r.id,
+      type: r.request_type,
+      submitterName: r.teacher_name || 'Unknown teacher',
+      subject: typeLabel + (when ? ` — ${when}` : ''),
+      details: r.reason,
+      status: r.status,
+      reviewComment: r.review_comment || '',
+      submittedAt: r.created_at,
+    };
+  }
+
+  function updateRequestsBanner() {
+    const text = document.getElementById('requests-mode-text');
+    const banner = document.getElementById('requests-mode-banner');
+    if (!text) return;
+    if (_requestsAreLive) {
+      if (banner) banner.className = 'alert alert-success';
+      text.innerHTML = '<strong>Live requests.</strong> Approve/Reject is saved to the backend and recorded in the audit log. ' +
+        'The decision is shown to the teacher; to actually move a session, use <em>Version Comparison &amp; Repair</em>.';
+    } else {
+      if (banner) banner.className = 'alert alert-info';
+      text.innerHTML = '<strong>Demo requests only.</strong> The backend is not connected, so Approve/Reject here update local demo state only.';
+    }
+  }
+
+  async function loadLiveRequests() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    try {
+      const items = await window.EduPlusAPI.getTeacherRequests();
+      _requests = (Array.isArray(items) ? items : []).map(normalizeLiveRequest);
+      _requestsAreLive = true;
+      updateRequestsBanner();
+      renderRequests();
+    } catch (err) {
+      console.warn('[EduPlus] Failed loading live teacher requests:', err);
+      showToast(`Could not load teacher requests: ${esc(err.message)}`, 'error');
+    }
+  }
+
   function renderRequests() {
     const list = document.getElementById('requests-list');
-    if (!list) return;
     const pending = _requests.filter(r => r.status === 'pending');
+
     const badge = document.getElementById('request-count-badge');
     if (badge) badge.textContent = pending.length;
-
     const statReq = document.getElementById('stat-requests');
     if (statReq) statReq.textContent = pending.length;
+    const reviewBtn = document.getElementById('btn-review-requests');
+    if (reviewBtn) reviewBtn.textContent = `📬 Review Teacher Requests (${pending.length} pending)`;
 
-    list.innerHTML = _requests.map(r => `
-      <div class="request-item" id="req-item-${r.id}">
-        <div class="request-dot dot-${r.status}"></div>
+    if (!list) return;
+
+    if (_requests.length === 0) {
+      list.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">No teacher requests yet</div></div></div>`;
+      return;
+    }
+
+    // Pending first; otherwise keep server order (newest first).
+    const ordered = [..._requests].sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
+
+    list.innerHTML = ordered.map(r => `
+      <div class="request-item" id="req-item-${esc(r.id)}">
+        <div class="request-dot dot-${esc(r.status)}"></div>
         <div style="flex:1;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="request-type-badge badge ${r.type === 'reschedule' ? 'badge-brand' : 'badge-info'}">${r.type}</span>
-            <span style="font-size: var(--text-xs); color: var(--gray-500);">from ${r.submitterName}</span>
+            <span class="request-type-badge badge ${r.type === 'reschedule' ? 'badge-brand' : 'badge-info'}">${esc(r.type)}</span>
+            <span style="font-size: var(--text-xs); color: var(--gray-500);">from ${esc(r.submitterName)}</span>
+            ${r.submittedAt ? `<span style="font-size: var(--text-xs); color: var(--gray-400);">🕒 ${esc(formatRequestDate(r.submittedAt))}</span>` : ''}
           </div>
-          <div class="request-subject">${r.subject}</div>
-          <div class="request-details">${r.details}</div>
+          <div class="request-subject">${esc(r.subject)}</div>
+          <div class="request-details">${esc(r.details)}</div>
           ${r.status === 'pending' ? `
             <div style="display:flex; gap: 8px; margin-top: 10px;">
-              <button class="btn btn-success btn-sm" onclick="handleRequest('${r.id}','approved')">✓ Approve</button>
-              <button class="btn btn-danger btn-sm" onclick="handleRequest('${r.id}','rejected')">✕ Reject</button>
+              <button class="btn btn-success btn-sm" onclick="handleRequest('${esc(r.id)}','approved')">✓ Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="handleRequest('${esc(r.id)}','rejected')">✕ Reject</button>
             </div>` : `
             <div style="margin-top: 8px;">
               <span class="status-pill ${r.status === 'approved' ? 'status-published' : 'status-diagnostic'}">
-                <span class="status-dot"></span> ${r.status.toUpperCase()}
+                <span class="status-dot"></span> ${esc(r.status.toUpperCase())}
               </span>
+              ${r.reviewComment ? `<div class="request-details" style="margin-top:6px;"><em>Review note:</em> ${esc(r.reviewComment)}</div>` : ''}
             </div>`
           }
         </div>
       </div>`).join('');
   }
 
-  function handleRequest(id, action) {
-    const req = _requests.find(r => r.id === id);
+  async function handleRequest(id, action) {
+    const req = _requests.find(r => String(r.id) === String(id));
     if (!req) return;
-    req.status = action;
-    renderRequests();
-    showToast(`Request "${req.subject}" ${action}.`, action === 'approved' ? 'success' : 'warning');
+
+    // Demo mode: original local-only behaviour.
+    if (!_requestsAreLive) {
+      req.status = action;
+      renderRequests();
+      showToast(`Request "${esc(req.subject)}" ${action}.`, action === 'approved' ? 'success' : 'warning');
+      return;
+    }
+
+    if (_reviewInFlight) return;
+    const promptText = action === 'rejected'
+      ? 'Reason for rejecting (optional, shown to the teacher):'
+      : 'Note for the teacher (optional):';
+    const input = window.prompt(promptText, '');
+    if (input === null) return; // user cancelled
+    const comment = input.trim();
+    if (comment.length > 500) {
+      showToast('Review note must be 500 characters or fewer.', 'error');
+      return;
+    }
+
+    _reviewInFlight = true;
+    try {
+      await window.EduPlusAPI.reviewTeacherRequest(id, action, comment || null);
+      showToast(`Request ${action}.`, action === 'approved' ? 'success' : 'warning');
+    } catch (err) {
+      // e.g. 409 if another reviewer already handled it, 403 if out of department.
+      showToast(`Could not ${action === 'approved' ? 'approve' : 'reject'} request: ${esc(err.message)}`, 'error');
+    } finally {
+      _reviewInFlight = false;
+      await loadLiveRequests(); // always resync with the server
+    }
+  }
+
+  // ─── QUERY INBOX ────────────────────────────────────────────────────────────
+  // Questions from teachers/students, answered by a coordinator (own department)
+  // or an admin. Needs the live backend; there is no offline demo data.
+  let _queries = [];
+  let _queryInFlight = false;
+
+  async function loadLiveQueries() {
+    if (!_isBackendLive || !window.EduPlusAPI) { renderQueries(); return; }
+    try {
+      const items = await window.EduPlusAPI.getQueries();
+      _queries = Array.isArray(items) ? items : [];
+      renderQueries();
+    } catch (err) {
+      console.warn('[EduPlus] Failed loading queries:', err);
+      showToast(`Could not load queries: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  function renderQueries() {
+    const list = document.getElementById('queries-list');
+    const open = _queries.filter(q => q.status === 'open');
+    const badge = document.getElementById('query-count-badge');
+    if (badge) badge.textContent = open.length;
+    if (!list) return;
+
+    if (!_isBackendLive) {
+      list.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">🔌</div><div class="empty-state-title">Backend not connected</div><div class="empty-state-desc">Teacher and student queries are only available when the backend is running.</div></div></div>`;
+      return;
+    }
+    if (_queries.length === 0) {
+      list.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">No queries yet</div></div></div>`;
+      return;
+    }
+
+    const ordered = [..._queries].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1));
+    list.innerHTML = ordered.map(q => `
+      <div class="request-item" id="query-item-${esc(q.id)}">
+        <div class="request-dot dot-${q.status === 'open' ? 'pending' : 'approved'}"></div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="request-type-badge badge ${q.submitter_role === 'teacher' ? 'badge-brand' : 'badge-info'}">${esc(q.submitter_role)}</span>
+            <span class="badge">${esc(q.category)}</span>
+            <span style="font-size: var(--text-xs); color: var(--gray-500);">from ${esc(q.submitter_name || 'Unknown')}</span>
+            <span style="font-size: var(--text-xs); color: var(--gray-400);">🕒 ${esc(formatRequestDate(q.created_at))}</span>
+          </div>
+          <div class="request-details" style="white-space: pre-wrap;">${esc(q.message)}</div>
+          ${q.status === 'open' ? `
+            <div style="margin-top: 10px;">
+              <button class="btn btn-primary btn-sm" onclick="answerQuery('${esc(q.id)}')">✎ Answer</button>
+            </div>` : `
+            <div style="margin-top: 8px;">
+              <span class="status-pill status-published"><span class="status-dot"></span> ANSWERED</span>
+              <div class="request-details" style="margin-top:6px; white-space: pre-wrap;"><em>Reply:</em> ${esc(q.response || '')}</div>
+            </div>`}
+        </div>
+      </div>`).join('');
+  }
+
+  async function answerQuery(id) {
+    if (!_isBackendLive || _queryInFlight) return;
+    const input = window.prompt('Your reply (shown to the person who asked):', '');
+    if (input === null) return; // cancelled
+    const text = input.trim();
+    if (!text) { showToast('Reply cannot be empty.', 'error'); return; }
+    if (text.length > 2000) { showToast('Reply must be 2000 characters or fewer.', 'error'); return; }
+
+    _queryInFlight = true;
+    try {
+      await window.EduPlusAPI.respondToQuery(id, text);
+      showToast('Reply sent.', 'success');
+    } catch (err) {
+      // e.g. 409 if someone else already answered, 403 if out of department.
+      showToast(`Could not send reply: ${esc(err.message)}`, 'error');
+    } finally {
+      _queryInFlight = false;
+      await loadLiveQueries(); // always resync with the server
+    }
   }
 
   // ─── LEGACY / FALLBACK SIMULATION STUBS ──────────────────────────────────────
@@ -1769,6 +1965,9 @@
   window.showRoomTab = showRoomTab;
   window.renderRequests = renderRequests;
   window.handleRequest = handleRequest;
+  window.loadLiveRequests = loadLiveRequests;
+  window.answerQuery = answerQuery;
+  window.loadLiveQueries = loadLiveQueries;
   window.selectCandidate = selectCandidate;
   window.simulateGenerate = simulateGenerate;
   window.simulatePublish = simulatePublish;
