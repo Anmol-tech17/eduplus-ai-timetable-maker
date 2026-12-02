@@ -73,6 +73,7 @@ function markNoticesSeen() {
 }
 
 let _liveNoticeVersions = null; // null = backend not connected (demo notices stay visible)
+let _studentServerNotifications = [];
 
 function renderLiveNotices(opts = {}) {
   if (_liveNoticeVersions === null) return;
@@ -88,20 +89,33 @@ function renderLiveNotices(opts = {}) {
     .sort((a, b) => parseServerDate(b.published_at || b.created_at) - parseServerDate(a.published_at || a.created_at));
 
   const seenAt = getNoticeSeenAt();
-  const unread = published.filter(v => !seenAt || parseServerDate(v.published_at || v.created_at) > seenAt).length;
+  const unread = Math.max(
+    _studentServerNotifications.filter(n => !n.is_read).length,
+    published.filter(v => !seenAt || parseServerDate(v.published_at || v.created_at) > seenAt).length
+  );
 
-  if (published.length === 0) {
+  if (published.length === 0 && _studentServerNotifications.length === 0) {
     body.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📢</div><div class="empty-state-title">No published timetable yet</div><div class="empty-state-desc">You'll see an update here as soon as your timetable is published.</div></div>`;
   } else {
-    body.innerHTML = published.map(v => `
+    const notifHtml = _studentServerNotifications.map(n => `
+      <div class="announcement" role="note">
+        <span style="font-size:16px">🔔</span>
+        <div>
+          <strong>${esc(n.title)}:</strong> ${esc(n.message)}
+          <br /><span style="font-size: var(--text-xs); color: var(--gray-500);">${esc(formatWhen(n.created_at))}</span>
+        </div>
+      </div>`).join('');
+
+    const pubHtml = published.map(v => `
       <div class="announcement" role="note">
         <span style="font-size:16px">📅</span>
         <div>
           <strong>Timetable published:</strong> ${esc(v.label || `Version ${v.version_number}`)} — Semester ${esc(v.semester)}, ${esc(v.academic_year_code)}.
           <br /><span style="font-size: var(--text-xs); color: var(--gray-500);">Published: ${esc(formatWhen(v.published_at || v.created_at))}</span>
         </div>
-      </div>`).join('') +
-      `<div style="font-size: var(--text-xs); color: var(--gray-400);">Cancellation and substitution notices for individual sessions are not available yet.</div>`;
+      </div>`).join('');
+
+    body.innerHTML = notifHtml + pubHtml;
   }
 
   // The in-card "N new" pill reflects what was unread when the panel opened.
@@ -109,11 +123,20 @@ function renderLiveNotices(opts = {}) {
   if (newBadge) { newBadge.textContent = `${unread} new`; newBadge.classList.toggle('hidden', unread === 0); }
 
   // Opening the panel marks everything as read; background refreshes do not.
-  if (opts.markSeen) markNoticesSeen();
+  if (opts.markSeen) {
+    markNoticesSeen();
+    if (window.EduPlusAPI && window.EduPlusAPI.getStoredToken() && _studentServerNotifications.some(n => !n.is_read)) {
+      _studentServerNotifications.forEach(n => { n.is_read = true; });
+      window.EduPlusAPI.markAllNotificationsRead().catch(() => {});
+    }
+  }
 
   // Sidebar badge + home shortcut reflect unread state AFTER any mark-as-read.
   const seenNow = getNoticeSeenAt();
-  const unreadNow = published.filter(v => !seenNow || parseServerDate(v.published_at || v.created_at) > seenNow).length;
+  const unreadNow = Math.max(
+    _studentServerNotifications.filter(n => !n.is_read).length,
+    published.filter(v => !seenNow || parseServerDate(v.published_at || v.created_at) > seenNow).length
+  );
   const navBadge = document.getElementById('student-notices-nav-badge');
   if (navBadge) { navBadge.textContent = unreadNow; navBadge.style.display = unreadNow > 0 ? '' : 'none'; }
   const homeBtn = document.getElementById('btn-view-notices');
@@ -126,8 +149,12 @@ async function initStudentLiveTimetable() {
     const isLive = await window.EduPlusAPI.isBackendLive();
     if (!isLive) return;
 
-    const versions = await window.EduPlusAPI.getVersions({ limit: 10 });
+    const [versions, notifs] = await Promise.all([
+      window.EduPlusAPI.getVersions({ limit: 10 }),
+      window.EduPlusAPI.getNotifications().catch(() => []),
+    ]);
     _liveNoticeVersions = Array.isArray(versions) ? versions : [];
+    _studentServerNotifications = Array.isArray(notifs) ? notifs : [];
     renderLiveNotices();
     if (!versions || versions.length === 0) return;
 
@@ -475,4 +502,5 @@ loadLiveStudentQueries();
   window.renderStudentGrid = renderStudentGrid;
   window.renderStudentToday = renderStudentToday;
   window.renderQueryHistory = renderQueryHistory;
+  window.loadLiveStudentQueries = loadLiveStudentQueries;
 })();

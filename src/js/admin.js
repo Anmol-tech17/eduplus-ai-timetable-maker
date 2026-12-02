@@ -96,6 +96,8 @@
     generate: 'Generate & Validate',
     conflicts: 'Conflict Report',
     compare: 'Version Comparison & Localized Repair',
+    absences: 'Absence Rescheduler',
+    data: 'Institutional Data & CSV Import',
     teachers: 'Teachers',
     rooms: 'Rooms & Labs',
     requests: 'Request Inbox',
@@ -131,6 +133,8 @@
     if (name === 'timetable') renderCurrentTimetableGrid();
     if (name === 'conflicts') renderConflictPanel();
     if (name === 'compare') renderComparePanel();
+    if (name === 'absences') renderAbsencePanel();
+    if (name === 'data') loadDataOverview();
     if (name === 'teachers') renderTeachers();
     if (name === 'rooms') renderRooms();
     if (name === 'requests') renderRequests();
@@ -500,7 +504,7 @@
       DAYS.forEach(day => {
         const slotSessions = sessionMap[day][ts.id] || [];
 
-        if (isLunch) {
+        if (isLunch && slotSessions.length === 0) {
           html += `<div class="tt-cell lunch-cell" role="cell" aria-label="Lunch break"><div class="tt-lunch-label">🍽 Lunch</div></div>`;
           return;
         }
@@ -538,6 +542,13 @@
     });
 
     grid.innerHTML = html;
+
+    const gridNotice = document.getElementById('grid-mode-notice-text');
+    if (gridNotice) {
+      gridNotice.innerHTML = isLiveGrid
+        ? '<strong>Live DB Timetable Version:</strong> Click any session cell to inspect or pin it before localized repair. Filter by Teacher or Room above.'
+        : '<strong>Offline Demo Timetable:</strong> Backend is disconnected. Start the FastAPI server to inspect live CP-SAT versions.';
+    }
   }
 
   function showLiveSessionModal(sessionId, day, slotId) {
@@ -1981,6 +1992,279 @@
   window.runVersionComparisonWithAI = runVersionComparisonWithAI;
   window.checkAIStatus = checkAIStatus;
 
+  // ─── DATA OVERVIEW, CSV IMPORT & ABSENCE RESCHEDULER ────────────────────────
+  let _dataOverviewCache = null;
+  let _activeDataTab = 'teachers';
+  let _lastImportPreview = null;
+
+  function _activeDeptId() {
+    return document.getElementById('param-department')?.value || (_departments[0]?.id) || (_dataOverviewCache?.department?.id);
+  }
+
+  async function loadDataOverview() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    try {
+      const data = await window.EduPlusAPI.getDataOverview(_activeDeptId());
+      _dataOverviewCache = data;
+      const banner = document.getElementById('data-origin-banner');
+      const bText = document.getElementById('data-origin-banner-text');
+      if (bText) bText.textContent = data.data_origin_banner;
+      if (banner) banner.className = data.department.is_demo_data ? 'alert alert-warning' : 'alert alert-success';
+      renderDatasetValidation(data.validation);
+      renderDataCounts(data.validation.counts);
+      renderDataTab();
+    } catch (err) {
+      showToast(`Failed loading data overview: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  async function runPreGenValidation() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    try {
+      const val = await window.EduPlusAPI.validateDataset(_activeDeptId());
+      renderDatasetValidation(val);
+      showToast(val.is_ready ? 'Dataset validated: ready for CP-SAT generation!' : `Dataset has ${val.errors.length} error(s).`, val.is_ready ? 'success' : 'error');
+    } catch (err) {
+      showToast(`Validation error: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  function renderDatasetValidation(val) {
+    const badge = document.getElementById('dataset-ready-badge');
+    const body = document.getElementById('dataset-validation-body');
+    if (!body || !val) return;
+    if (badge) {
+      badge.textContent = val.is_ready ? 'READY' : `${val.errors.length} ERROR(S)`;
+      badge.className = `badge ${val.is_ready ? 'badge-success' : 'badge-error'}`;
+    }
+    let html = '';
+    if (val.errors && val.errors.length > 0) {
+      html += val.errors.map(e => `<div class="alert alert-error" style="margin-bottom:6px; font-size:var(--text-xs);">✕ <strong>${esc(e.code)}:</strong> ${esc(e.message)}</div>`).join('');
+    } else {
+      html += `<div class="alert alert-success" style="margin-bottom:6px; font-size:var(--text-xs);">✓ All required working days, slots, rooms, capacities, and teacher workload caps pass pre-generation validation.</div>`;
+    }
+    if (val.warnings && val.warnings.length > 0) {
+      html += val.warnings.map(w => `<div class="alert alert-warning" style="margin-bottom:6px; font-size:var(--text-xs);">⚠ <strong>${esc(w.code)}:</strong> ${esc(w.message)}</div>`).join('');
+    }
+    body.innerHTML = html;
+  }
+
+  function renderDataCounts(counts) {
+    const el = document.getElementById('data-counts-grid');
+    if (!el || !counts) return;
+    el.innerHTML = Object.entries(counts).map(([k, v]) => `
+      <div style="padding:8px; background:var(--gray-50); border:1px solid var(--gray-200); border-radius:var(--radius-md); text-align:center;">
+        <div style="font-size:18px; font-weight:800; color:var(--brand-700);">${esc(v)}</div>
+        <div style="font-size:10px; color:var(--gray-500); text-transform:uppercase;">${esc(k.replace(/_/g, ' '))}</div>
+      </div>
+    `).join('');
+  }
+
+  function showDataTab(tab, btn) {
+    _activeDataTab = tab;
+    document.querySelectorAll('#panel-data .subtab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderDataTab();
+  }
+
+  function renderDataTab() {
+    const container = document.getElementById('data-records-table');
+    if (!container || !_dataOverviewCache) return;
+    const d = _dataOverviewCache;
+    const tag = (isDemo) => isDemo ? '<span class="badge-demo">DEMO DATA</span>' : '<span class="badge badge-success">CUSTOM</span>';
+
+    if (_activeDataTab === 'teachers') {
+      container.innerHTML = `<table><thead><tr><th>Name</th><th>Short</th><th>Designation</th><th>Cap</th><th>Email</th><th>Qualifications</th><th>Origin</th></tr></thead><tbody>` +
+        d.teachers.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td>${esc(t.short_name)}</td><td>${esc(t.designation)}</td><td>${esc(t.weekly_workload_cap)}h</td><td>${esc(t.email)}</td><td>${esc(t.qualifications.map(q => q.subject_code + '(' + q.level[0].toUpperCase() + ')').join(', ') || '—')}</td><td>${tag(t.is_demo_data)}</td></tr>`).join('') +
+        `</tbody></table>`;
+    } else if (_activeDataTab === 'subjects') {
+      container.innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Year</th><th>L-T-P</th><th>Elective</th><th>Origin</th></tr></thead><tbody>` +
+        d.subjects.map(s => `<tr><td><strong>${esc(s.code)}</strong></td><td>${esc(s.name)}</td><td>Year ${esc(s.year_number)}</td><td>${esc(s.ltp_credits)}</td><td>${s.is_elective ? 'Yes' : 'No'}</td><td>${tag(s.is_demo_data)}</td></tr>`).join('') +
+        `</tbody></table>`;
+    } else if (_activeDataTab === 'rooms') {
+      container.innerHTML = `<table><thead><tr><th>Name</th><th>Type</th><th>Capacity</th><th>Floor</th><th>Origin</th></tr></thead><tbody>` +
+        d.rooms.map(r => `<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.type)}</td><td>${esc(r.capacity)}</td><td>${esc(r.floor)}</td><td>${tag(r.is_demo_data)}</td></tr>`).join('') +
+        `</tbody></table>`;
+    } else if (_activeDataTab === 'divisions') {
+      container.innerHTML = `<table><thead><tr><th>Year</th><th>Division</th><th>Strength</th><th>Batches</th><th>Origin</th></tr></thead><tbody>` +
+        d.divisions.map(dv => `<tr><td>Year ${esc(dv.year_number)}</td><td><strong>Div ${esc(dv.name)}</strong></td><td>${esc(dv.strength)}</td><td>${esc(dv.batches.map(b => b.name + '(' + b.capacity + ')').join(', '))}</td><td>${tag(dv.is_demo_data)}</td></tr>`).join('') +
+        `</tbody></table>`;
+    } else if (_activeDataTab === 'assignments') {
+      container.innerHTML = `<table><thead><tr><th>Division</th><th>Subject</th><th>Teacher</th><th>Type</th><th>Group</th><th>Weekly</th><th>Origin</th></tr></thead><tbody>` +
+        d.assignments.map(a => `<tr><td>${esc(a.division_name)}</td><td><strong>${esc(a.subject_code)}</strong></td><td>${esc(a.teacher_name)}</td><td>${esc(a.session_type)}</td><td>${esc(a.batch_name)}</td><td>${esc(a.weekly_count)}x ${esc(a.duration_hours)}h</td><td>${tag(a.is_demo_data)}</td></tr>`).join('') +
+        `</tbody></table>`;
+    } else if (_activeDataTab === 'holidays') {
+      container.innerHTML = `
+        <div style="margin-bottom:10px;"><strong>Active Working Days:</strong> ${esc(d.working_days.filter(w => w.is_active).map(w => w.day_name).join(', '))}</div>
+        <div style="margin-bottom:10px;"><strong>Time Slots:</strong> ${esc(d.time_slots.map(s => s.slot_code + ' (' + s.label + ')').join(' | '))}</div>
+        <table><thead><tr><th>Holiday Date</th><th>Name</th><th>Full Day</th></tr></thead><tbody>` +
+        (d.holidays.length ? d.holidays.map(h => `<tr><td>${esc(h.holiday_date)}</td><td>${esc(h.name)}</td><td>${h.is_full_day ? 'Yes' : 'Partial'}</td></tr>`).join('') : '<tr><td colspan="3" class="text-muted">No holidays configured.</td></tr>') +
+        `</tbody></table>`;
+    }
+  }
+
+  async function loadCsvTemplate() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    const et = document.getElementById('import-entity-type')?.value || 'teachers';
+    const res = await window.EduPlusAPI.getImportTemplate(et);
+    const ta = document.getElementById('import-csv-text');
+    if (ta) ta.value = res.csv_template;
+    showToast(`Loaded sample CSV template for ${et}.`, 'info');
+  }
+
+  async function previewCsvImport() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    const deptId = _activeDeptId();
+    const et = document.getElementById('import-entity-type')?.value || 'teachers';
+    const fileInput = document.getElementById('import-file-input');
+    const csvText = document.getElementById('import-csv-text')?.value || '';
+    const out = document.getElementById('import-preview-result');
+    const btnCommit = document.getElementById('btn-commit-import');
+
+    try {
+      let res;
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        res = await window.EduPlusAPI.uploadImportFile(deptId, et, fileInput.files[0]);
+      } else {
+        res = await window.EduPlusAPI.previewImport({ department_id: deptId, entity_type: et, csv_text: csvText });
+      }
+      _lastImportPreview = res;
+      if (btnCommit) btnCommit.disabled = !res.can_commit;
+      if (out) {
+        out.innerHTML = `
+          <div class="alert ${res.error_count === 0 ? 'alert-success' : 'alert-error'}" style="font-size:var(--text-xs); margin-bottom:6px;">
+            Total: <strong>${res.total_rows}</strong> &bull; Valid: <strong>${res.valid_count}</strong> &bull; Duplicates: <strong>${res.duplicate_count}</strong> &bull; Errors: <strong>${res.error_count}</strong>
+          </div>
+          ${res.rows.filter(r => r.errors.length > 0).map(r => `<div style="font-size:11px; color:var(--error-500);">Row ${r.row_number}: ${esc(r.errors.join('; '))}</div>`).join('')}
+        `;
+      }
+    } catch (err) {
+      showToast(`Preview failed: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  async function commitCsvImport() {
+    if (!_lastImportPreview || !_lastImportPreview.can_commit) return;
+    try {
+      const rows = _lastImportPreview.rows.map(r => r.data);
+      const res = await window.EduPlusAPI.commitImport({
+        department_id: _activeDeptId(),
+        entity_type: _lastImportPreview.entity_type,
+        rows,
+      });
+      showToast(`Imported ${res.inserted} record(s) (skipped ${res.skipped_duplicates} duplicate(s)).`, 'success');
+      document.getElementById('btn-commit-import').disabled = true;
+      _lastImportPreview = null;
+      await loadAcademicMetadata();
+      await loadDataOverview();
+    } catch (err) {
+      showToast(`Import commit failed: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  async function addInstitutionalHoliday() {
+    const hdate = document.getElementById('hol-date')?.value;
+    const hname = document.getElementById('hol-name')?.value?.trim();
+    if (!hdate || !hname) { showToast('Enter both holiday date and name.', 'warning'); return; }
+    try {
+      await window.EduPlusAPI.createHoliday({ department_id: _activeDeptId(), holiday_date: hdate, name: hname, is_full_day: true });
+      showToast('Holiday saved.', 'success');
+      await loadDataOverview();
+    } catch (err) {
+      showToast(`Failed saving holiday: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  function renderAbsencePanel() {
+    const box = document.getElementById('absence-teacher-list');
+    if (!box) return;
+    const teachers = _teachers.length ? _teachers : [];
+    if (!teachers.length) {
+      box.innerHTML = '<span class="text-muted">No teachers loaded yet.</span>';
+      return;
+    }
+    box.innerHTML = teachers.map(t => `
+      <label style="font-size:var(--text-xs); display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" class="absence-teacher-cb" value="${esc(t.id)}" />
+        <span><strong>${esc(t.name)}</strong> (${esc(t.short_name)})</span>
+      </label>
+    `).join('');
+  }
+
+  async function runAbsenceReschedulePlan() {
+    if (!_isBackendLive || !window.EduPlusAPI) return;
+    const teacherIds = [...document.querySelectorAll('.absence-teacher-cb:checked')].map(el => el.value);
+    const days = [...document.querySelectorAll('#absence-days-list input:checked')].map(el => el.value);
+    const reason = document.getElementById('absence-reason')?.value?.trim() || 'Faculty unavailable';
+    const allowSub = document.getElementById('absence-allow-sub')?.checked ?? true;
+    const out = document.getElementById('absence-proposal-result');
+
+    if (!teacherIds.length || !days.length) {
+      showToast('Select at least one teacher and one day.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('btn-run-absence-plan');
+    if (btn) btn.disabled = true;
+    try {
+      const plan = await window.EduPlusAPI.createAbsencePlan({
+        department_id: _activeDeptId(),
+        unavailable_teacher_ids: teacherIds,
+        unavailable_days: days,
+        reason,
+        allow_substitution: allowSub,
+      });
+      if (!out) return;
+      if (plan.status === 'no_impact') {
+        out.innerHTML = `<div class="alert alert-info">${esc(plan.message)}</div>`;
+        return;
+      }
+      const c = plan.counts;
+      const canApprove = _isAdmin || (_currentUser && _currentUser.can_approve_timetable);
+      out.innerHTML = `
+        <div class="alert alert-info" style="margin-bottom:10px; font-size:var(--text-xs);">
+          Source: <strong>${esc(plan.source_version_label)}</strong> &bull; Unchanged: <strong>${c.unchanged}</strong> &bull; Rescheduled: <strong>${c.moved_rescheduled}</strong> &bull; Substituted: <strong>${c.substituted}</strong> &bull; Proposed Cancelled: <strong style="color:var(--error-500);">${c.proposed_cancelled}</strong> &bull; Hard Violations: <strong>${plan.hard_violations}</strong>
+        </div>
+        <div style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
+          ${plan.resolutions.map(r => `
+            <div style="padding:8px; border:1px solid var(--gray-200); border-radius:6px; font-size:var(--text-xs);">
+              <span class="badge ${r.outcome === 'proposed_cancelled' ? 'badge-error' : 'badge-success'}">${esc(r.outcome.toUpperCase())}</span>
+              <strong>${esc(r.original.subject_code)}</strong> (${esc(r.original.teacher_name)}, ${esc(r.original.day_name)} ${esc(r.original.slot_label)}, ${esc(r.original.group_label)})
+              <div style="color:var(--gray-600); margin-top:4px;">${esc(r.reason)}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${canApprove ? `
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-success btn-sm" onclick="approveAbsenceProposalUI('${esc(plan.proposal_id)}')">✓ Approve, Publish &amp; Notify Affected Users</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectAbsenceProposalUI('${esc(plan.proposal_id)}')">✕ Reject</button>
+          </div>` : `<div class="alert alert-warning" style="font-size:var(--text-xs);">Candidate proposal saved. Admin/Approver authorization required to publish.</div>`}
+      `;
+    } catch (err) {
+      showToast(`Absence analysis failed: ${esc(err.message)}`, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function approveAbsenceProposalUI(proposalId) {
+    try {
+      const res = await window.EduPlusAPI.approveAbsencePlan(proposalId, 'Approved in Admin Absence Rescheduler');
+      showToast(`Published v${res.version_number} & sent ${res.notified_users_count} targeted notifications!`, 'success');
+      await loadTimetableVersions();
+    } catch (err) {
+      showToast(`Approval failed: ${esc(err.message)}`, 'error');
+    }
+  }
+
+  async function rejectAbsenceProposalUI(proposalId) {
+    try {
+      await window.EduPlusAPI.rejectAbsencePlan(proposalId, 'Rejected in Admin Absence Rescheduler');
+      showToast('Absence proposal rejected.', 'info');
+    } catch (err) {
+      showToast(`Rejection failed: ${esc(err.message)}`, 'error');
+    }
+  }
+
   // Phase 6 Approval, Users & Audit bindings
   window.submitCurrentForApproval = submitCurrentForApproval;
   window.approveCurrentCandidate = approveCurrentCandidate;
@@ -1990,4 +2274,15 @@
   window.toggleUserApproval = toggleUserApproval;
   window.toggleUserActive = toggleUserActive;
   window.loadAuditLogs = loadAuditLogs;
+  window.loadDataOverview = loadDataOverview;
+  window.runPreGenValidation = runPreGenValidation;
+  window.showDataTab = showDataTab;
+  window.loadCsvTemplate = loadCsvTemplate;
+  window.previewCsvImport = previewCsvImport;
+  window.commitCsvImport = commitCsvImport;
+  window.addInstitutionalHoliday = addInstitutionalHoliday;
+  window.renderAbsencePanel = renderAbsencePanel;
+  window.runAbsenceReschedulePlan = runAbsenceReschedulePlan;
+  window.approveAbsenceProposalUI = approveAbsenceProposalUI;
+  window.rejectAbsenceProposalUI = rejectAbsenceProposalUI;
 })();

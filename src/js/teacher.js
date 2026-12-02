@@ -489,6 +489,19 @@ function markNotificationsSeen() {
   try { localStorage.setItem(NOTIF_SEEN_KEY, new Date().toISOString()); } catch (_) { /* ignore */ }
 }
 
+let _serverNotifications = [];
+
+async function loadLiveTeacherNotifications() {
+  if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
+  try {
+    const items = await window.EduPlusAPI.getNotifications();
+    _serverNotifications = Array.isArray(items) ? items : [];
+    renderNotifications();
+  } catch (err) {
+    console.warn('[Teacher Dashboard] Failed loading notifications:', err);
+  }
+}
+
 function reviewedNotifications() {
   return _myRequests
     .filter(r => r.status !== 'pending' && r.reviewedAt)
@@ -499,7 +512,9 @@ function updateNotificationBadge() {
   const badge = document.querySelector('#nav-notifications .nav-item-badge');
   if (!badge) return;
   const seenAt = getNotifSeenAt();
-  const unread = reviewedNotifications().filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length;
+  const unreadReqs = reviewedNotifications().filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length;
+  const unreadSrv = _serverNotifications.filter(n => !n.is_read).length;
+  const unread = Math.max(unreadSrv, unreadReqs);
   badge.textContent = unread;
   badge.style.display = unread > 0 ? '' : 'none';
 }
@@ -509,32 +524,55 @@ function renderNotifications(opts = {}) {
   if (!card) return;
   const items = reviewedNotifications();
   const seenAt = getNotifSeenAt();
-  const unread = items.filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length;
+  const unread = Math.max(
+    _serverNotifications.filter(n => !n.is_read).length,
+    items.filter(r => !seenAt || parseServerDate(r.reviewedAt) > seenAt).length
+  );
 
-  if (items.length === 0) {
-    card.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">🔔</div><div class="empty-state-title">No notifications yet</div><div class="empty-state-desc">You'll be notified here when a coordinator reviews one of your requests.</div></div></div>`;
+  if (items.length === 0 && _serverNotifications.length === 0) {
+    card.innerHTML = `<div class="card-body"><div class="empty-state"><div class="empty-state-icon">🔔</div><div class="empty-state-title">No notifications yet</div><div class="empty-state-desc">You'll be notified here when a coordinator reviews a request or timetable updates are published.</div></div></div>`;
   } else {
+    const srvHtml = _serverNotifications.map(n => `
+      <div class="request-item">
+        <div class="request-dot ${n.is_read ? 'dot-approved' : 'dot-pending'}"></div>
+        <div>
+          <div class="request-type-badge badge badge-info">${esc(n.notification_type.replace(/_/g, ' '))}</div>
+          <div class="request-subject">${esc(n.title)}</div>
+          <div class="request-details">${esc(n.message)}</div>
+          <div class="request-meta"><span>🕒 ${esc(formatWhen(n.created_at))}</span></div>
+        </div>
+      </div>`).join('');
+
+    const reqHtml = items.map(r => {
+      const approved = r.status === 'approved';
+      return `
+      <div class="request-item">
+        <div class="request-dot dot-${esc(r.status)}"></div>
+        <div>
+          <div class="request-type-badge badge ${approved ? 'badge-success' : 'badge-error'}">${approved ? 'Approved' : 'Rejected'}</div>
+          <div class="request-subject">${esc(r.subject)}</div>
+          <div class="request-details">${esc(approved ? 'Your request has been approved.' : 'Your request was not approved.')}${r.reviewComment ? ' ' + esc(r.reviewComment) : ''}</div>
+          <div class="request-meta"><span>🕒 ${esc(formatWhen(r.reviewedAt))}</span>${r.reviewedBy ? `<span>Reviewed by ${esc(r.reviewedBy)}</span>` : ''}</div>
+        </div>
+      </div>`;
+    }).join('');
+
     card.innerHTML = `
       <div class="card-header"><div class="card-title">Notifications</div>${unread > 0 ? `<span class="badge badge-error">${unread} new</span>` : ''}</div>
       <div class="card-body">
-        ${items.map(r => {
-          const approved = r.status === 'approved';
-          return `
-          <div class="request-item">
-            <div class="request-dot dot-${esc(r.status)}"></div>
-            <div>
-              <div class="request-type-badge badge ${approved ? 'badge-success' : 'badge-error'}">${approved ? 'Approved' : 'Rejected'}</div>
-              <div class="request-subject">${esc(r.subject)}</div>
-              <div class="request-details">${esc(approved ? 'Your request has been approved.' : 'Your request was not approved.')}${r.reviewComment ? ' ' + esc(r.reviewComment) : ''}</div>
-              <div class="request-meta"><span>🕒 ${esc(formatWhen(r.reviewedAt))}</span>${r.reviewedBy ? `<span>Reviewed by ${esc(r.reviewedBy)}</span>` : ''}</div>
-            </div>
-          </div>`;
-        }).join('')}
+        ${srvHtml}
+        ${_serverNotifications.length === 0 ? reqHtml : ''}
       </div>`;
   }
 
   // Opening the panel marks everything as read; background refreshes do not.
-  if (opts.markSeen) markNotificationsSeen();
+  if (opts.markSeen) {
+    markNotificationsSeen();
+    if (window.EduPlusAPI && window.EduPlusAPI.getStoredToken() && _serverNotifications.some(n => !n.is_read)) {
+      _serverNotifications.forEach(n => { n.is_read = true; });
+      window.EduPlusAPI.markAllNotificationsRead().catch(() => {});
+    }
+  }
   updateNotificationBadge();
 }
 
@@ -549,6 +587,7 @@ renderTodaySessions();
 renderMyRequests();
 renderNotifications();
 loadLiveTeacherQueries();
+loadLiveTeacherNotifications();
 
   // ─── EXPOSE TO WINDOW ────────────────────────────────────────────────────────
   window.showPanel = showPanel;
@@ -559,4 +598,5 @@ loadLiveTeacherQueries();
   window.renderTodaySessions = renderTodaySessions;
   window.renderMyRequests = renderMyRequests;
   window.renderNotifications = renderNotifications;
+  window.loadLiveTeacherRequests = loadLiveTeacherRequests;
 })();

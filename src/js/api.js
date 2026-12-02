@@ -93,7 +93,7 @@
     const url = `${API_BASE_URL}${endpoint}`;
     const method = (options.method || "GET").toUpperCase();
     const headers = {
-      "Content-Type": "application/json",
+      ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(options.headers || {}),
     };
 
@@ -110,7 +110,14 @@
       }
     }
 
-    const timeoutMs = options.timeoutMs || (endpoint.includes("/timetable/generate") || endpoint.includes("/timetable/repair") ? 120000 : 20000);
+    const timeoutMs = options.timeoutMs || (
+      endpoint.includes("/timetable/generate") ||
+      endpoint.includes("/timetable/repair") ||
+      endpoint.includes("/timetable/absence-plans") ||
+      endpoint.includes("/assistant/chat")
+        ? 120000
+        : 20000
+    );
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -461,6 +468,127 @@
       return request(`/queries/${encodeURIComponent(queryId)}/respond`, {
         method: "POST",
         body: JSON.stringify({ response }),
+      });
+    },
+
+    // ─── Institutional Data Overview, Validation & CSV Import ────────────────
+    async getDataOverview(departmentId = null) {
+      const q = departmentId ? `?department_id=${encodeURIComponent(departmentId)}` : "";
+      return request(`/data/overview${q}`);
+    },
+
+    async validateDataset(departmentId = null) {
+      const q = departmentId ? `?department_id=${encodeURIComponent(departmentId)}` : "";
+      return request(`/data/validate-dataset${q}`);
+    },
+
+    async createAssignment(payload) {
+      return request("/data/assignments", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async upsertTeacherQualification(payload) {
+      return request("/data/teacher-qualifications", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async upsertTeacherAvailability(payload) {
+      return request("/data/teacher-availability", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async createHoliday(payload) {
+      return request("/data/holidays", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async getImportTemplate(entityType) {
+      return request(`/data/import/templates/${encodeURIComponent(entityType)}`);
+    },
+
+    async previewImport(payload) {
+      return request("/data/import/preview", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async uploadImportFile(departmentId, entityType, file) {
+      const fd = new FormData();
+      fd.append("department_id", departmentId);
+      fd.append("entity_type", entityType);
+      fd.append("file", file);
+      return request("/data/import/upload", { method: "POST", body: fd });
+    },
+
+    async commitImport(payload) {
+      return request("/data/import/commit", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    // ─── Post-Publication Absence Rescheduling & Notifications ──────────────
+    async createAbsencePlan(payload) {
+      return request("/timetable/absence-plans", { method: "POST", body: JSON.stringify(payload) });
+    },
+
+    async listAbsencePlans(departmentId = null) {
+      const q = departmentId ? `?department_id=${encodeURIComponent(departmentId)}` : "";
+      return request(`/timetable/absence-plans${q}`);
+    },
+
+    async approveAbsencePlan(proposalId, comment = null) {
+      return request(`/timetable/absence-plans/${encodeURIComponent(proposalId)}/approve`, {
+        method: "POST",
+        body: JSON.stringify({ comment }),
+      });
+    },
+
+    async rejectAbsencePlan(proposalId, comment = null) {
+      return request(`/timetable/absence-plans/${encodeURIComponent(proposalId)}/reject`, {
+        method: "POST",
+        body: JSON.stringify({ comment }),
+      });
+    },
+
+    async getNotifications(unreadOnly = false) {
+      return request(`/notifications?unread_only=${unreadOnly ? "true" : "false"}`);
+    },
+
+    async markNotificationRead(id) {
+      return request(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
+    },
+
+    async markAllNotificationsRead() {
+      return request("/notifications/read-all", { method: "POST" });
+    },
+
+    // ─── Unified Role-Aware Persistent AI Assistant ─────────────────────────
+    async getAssistantStatus() {
+      return request("/assistant/status");
+    },
+
+    async listConversations() {
+      return request("/assistant/conversations");
+    },
+
+    async createConversation(title = "New Assistant Session", departmentId = null) {
+      return request("/assistant/conversations", {
+        method: "POST",
+        body: JSON.stringify({ title, department_id: departmentId }),
+      });
+    },
+
+    async getConversationMessages(conversationId) {
+      return request(`/assistant/conversations/${encodeURIComponent(conversationId)}/messages`);
+    },
+
+    async sendAssistantChat(prompt, conversationId = null, departmentId = null) {
+      return request("/assistant/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt,
+          conversation_id: conversationId,
+          department_id: departmentId,
+        }),
+      });
+    },
+
+    async confirmAssistantAction(messageId, decision, publishImmediately = false) {
+      return request(`/assistant/actions/${encodeURIComponent(messageId)}/confirm`, {
+        method: "POST",
+        body: JSON.stringify({ decision, publish_immediately: publishImmediately }),
       });
     },
   };
