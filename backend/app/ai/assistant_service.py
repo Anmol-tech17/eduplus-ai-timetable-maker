@@ -220,7 +220,7 @@ def _handle_admin_or_coordinator_chat(
     user: UserAccount,
     prompt: str,
     department_id: Optional[uuid.UUID],
-) -> Tuple[str, str, Optional[Dict[str, Any]], str]:
+) -> Tuple[str, str, Optional[Dict[str, Any]], str, str]:
     prompt_lower = prompt.lower().strip()
     dept_id = department_id or user.department_id
     ctx = build_grounding_context(db, str(dept_id) if dept_id else None)
@@ -250,6 +250,7 @@ def _handle_admin_or_coordinator_chat(
                     "but no specific faculty names were identified. Please specify which teachers are unavailable "
                     "(or use the Absence Rescheduler panel to select multiple teachers)."
                 ),
+                "deterministic-db-router",
             )
 
         ver = _latest_version(db, eff_dept_uuid, published_only=False)
@@ -259,6 +260,7 @@ def _handle_admin_or_coordinator_chat(
                 "none",
                 None,
                 "No timetable version exists yet for this department. Generate and publish a timetable first.",
+                "deterministic-db-router",
             )
 
         plan = analyze_and_propose_absence_plan(
@@ -277,6 +279,7 @@ def _handle_admin_or_coordinator_chat(
                 "none",
                 plan,
                 f"Checked timetable **{ver.label}**: {plan['message']}",
+                "deterministic-db-router",
             )
         counts = plan["counts"]
         summary = (
@@ -290,13 +293,13 @@ def _handle_admin_or_coordinator_chat(
             f"- Independent validator hard violations: **{plan['hard_violations']}**\n\n"
             "Please review the proposed changes below and **Confirm** to approve & publish the updated version (or **Reject** to discard)."
         )
-        return ("absence_reschedule", "pending_confirmation", plan, summary)
+        return ("absence_reschedule", "pending_confirmation", plan, summary, "deterministic-db-router")
 
     # 2. Timetable Lookup / Query for Admin/Coordinator
     if any(k in prompt_lower for k in ("show ", "list ", "view ", "which classes", "conflicts", "what is the schedule")):
         ver = _latest_version(db, eff_dept_uuid, published_only=False)
         if not ver:
-            return ("schedule_lookup", "none", None, "No timetable version has been generated for this department yet.")
+            return ("schedule_lookup", "none", None, "No timetable version has been generated for this department yet.", "deterministic-db-router")
         q = db.query(ScheduledSession).filter(ScheduledSession.timetable_version_id == ver.id)
         if matched_teachers:
             q = q.filter(ScheduledSession.teacher_id.in_([uuid.UUID(t["id"]) for t in matched_teachers]))
@@ -310,6 +313,7 @@ def _handle_admin_or_coordinator_chat(
             "none",
             {"type": "timetable_preview", "version_label": ver.label, "version_status": ver.status, "sessions": formatted},
             f"Found **{len(formatted)}** session(s) in **{ver.label}** ({ver.status}).",
+            "deterministic-db-router",
         )
 
     # 3. Timetable Change Suggestion -> CP-SAT Localized Repair Preview
@@ -407,6 +411,7 @@ def _handle_admin_or_coordinator_chat(
                 "none",
                 {"type": "interpretation", "interpretation": interp.model_dump()},
                 " ".join(q.message for q in interp.clarifications),
+                interp.provider_used,
             )
 
         # If no specific assignment matched, re-solve matched teacher's or all assignments
@@ -492,13 +497,14 @@ def _handle_admin_or_coordinator_chat(
                     f"- Independent validator: **{hard_c} hard violations**, **{soft_c} soft warnings**.\n\n"
                     "Click **Accept & Save/Publish** below to confirm this version, or **Reject** to keep the current timetable unchanged."
                 )
-                return ("schedule_change", "pending_confirmation", payload, msg)
+                return ("schedule_change", "pending_confirmation", payload, msg, interp.provider_used)
             else:
                 return (
                     "schedule_change",
                     "none",
-                    {"type": "infeasible", "diagnostic": solver_res.diagnostic_notes},
+                    {"type": "infeasible", "diagnostic": solver_res.diagnostic_notes, "provider_used": interp.provider_used},
                     f"CP-SAT solver could not satisfy this change without violating hard constraints ({solver_res.diagnostic_notes}). Current timetable was NOT modified.",
+                    interp.provider_used,
                 )
 
     # Default fallback: run interpret_prompt so Admin sees grounded constraint interpretation
@@ -514,6 +520,7 @@ def _handle_admin_or_coordinator_chat(
             "- *\"Four teachers (Dr. Priya Sharma, Prof. Arjun Mehta, ...) are unavailable for the next three days. Reschedule or cancel.\"*\n"
             "- *\"Show Prof. Vikram Singh's timetable\"*"
         ),
+        interp.provider_used,
     )
 
 
@@ -802,11 +809,14 @@ def process_chat_message(
     db.add(user_msg)
     db.flush()
 
+    configured_provider = get_llm_provider().name
+    actual_provider = "deterministic-db-router"
+
     blocked_reason = _contains_forbidden_action(prompt.lower())
     if blocked_reason:
         intent, action_status, payload, reply_text = ("security_blocked", "none", None, blocked_reason)
     elif user.role in ("admin", "coordinator"):
-        intent, action_status, payload, reply_text = _handle_admin_or_coordinator_chat(
+        intent, action_status, payload, reply_text, actual_provider = _handle_admin_or_coordinator_chat(
             db, user, prompt, department_id or conv.department_id
         )
     elif user.role == "teacher":
@@ -847,7 +857,8 @@ def process_chat_message(
             "action_status": ai_msg.action_status,
             "created_at": ai_msg.created_at,
         },
-        "provider_used": get_llm_provider().name,
+        "configured_provider": configured_provider,
+        "provider_used": actual_provider,
     }
 
 

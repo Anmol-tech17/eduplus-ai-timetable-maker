@@ -158,16 +158,31 @@
     container.scrollTop = container.scrollHeight;
   }
 
+  function updateProviderBadge(providerName, isAvailable = true, modelName = null, configuredProvider = null) {
+    const badge = document.getElementById("ai-drawer-provider");
+    if (!badge) return;
+    const pStr = String(providerName || "");
+    const isGemini = /^gemini\b/i.test(pStr) && isAvailable;
+    if (isGemini) {
+      const label = modelName ? `gemini (${modelName})` : pStr;
+      badge.textContent = `Gemini Live — ${label}`;
+    } else if (pStr === "deterministic-db-router") {
+      const cfgGemini = /^gemini\b/i.test(String(configuredProvider || ""));
+      badge.textContent = cfgGemini
+        ? `${configuredProvider} (Turn: Deterministic DB Lookup)`
+        : "Deterministic DB Lookup";
+    } else {
+      badge.textContent = "Fallback Engine (Deterministic)";
+    }
+  }
+
   async function refreshHistory() {
     if (!window.EduPlusAPI || !window.EduPlusAPI.getStoredToken()) return;
     try {
       const st = await window.EduPlusAPI.getAssistantStatus();
       _userRole = st.role || _userRole;
       _providerName = st.provider || "mock";
-      const badge = document.getElementById("ai-drawer-provider");
-      if (badge) {
-        badge.textContent = _providerName === "gemini" ? "Gemini Live" : "Fallback Engine (Deterministic)";
-      }
+      updateProviderBadge(_providerName, st.is_available !== false, st.model_name);
 
       const convs = await window.EduPlusAPI.listConversations();
       if (Array.isArray(convs) && convs.length > 0) {
@@ -198,6 +213,9 @@
     try {
       const res = await window.EduPlusAPI.sendAssistantChat(prompt, _conversationId);
       _conversationId = res.conversation_id;
+      if (res.provider_used) {
+        updateProviderBadge(res.provider_used, true, null, res.configured_provider || _providerName);
+      }
       if (input) input.value = "";
       const msgs = await window.EduPlusAPI.getConversationMessages(_conversationId);
       renderMessages(msgs);

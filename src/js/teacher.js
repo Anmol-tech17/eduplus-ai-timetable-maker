@@ -177,13 +177,13 @@ function renderTeacherGrid(filter) {
     const isLunch = ts.id === LUNCH_SLOT;
     html += `<div class="tt-time-cell" role="rowheader">${ts.label}</div>`;
     DAYS.forEach(day => {
-      if (isLunch) {
-        html += `<div class="tt-cell lunch-cell" role="cell"><div class="tt-lunch-label">🍽 Lunch</div></div>`;
-        return;
-      }
       const s = sessionMap[day]?.[ts.id];
       if (!s) {
-        html += `<div class="tt-cell" role="cell" style="background: var(--gray-50);"></div>`;
+        if (isLunch) {
+          html += `<div class="tt-cell lunch-cell" role="cell"><div class="tt-lunch-label">🍽 Lunch</div></div>`;
+        } else {
+          html += `<div class="tt-cell" role="cell" style="background: var(--gray-50);"></div>`;
+        }
         return;
       }
       const subj = SUBJECT_MAP[s.subjectId];

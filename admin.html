@@ -1,1173 +1,1305 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduPlus — Admin Dashboard | AIML Department</title>
-  <meta name="description" content="EduPlus Admin Dashboard — Manage timetables, view conflicts, and configure scheduling rules for AIML Department." />
+  <meta name="description"
+    content="EduPlus Admin Dashboard — Manage timetables, view conflicts, and configure scheduling rules for AIML Department." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="src/css/style.css" />
 </head>
+
 <body>
 
-<div class="app-layout">
+  <div class="app-layout">
 
-  <!-- ─── SIDEBAR ─────────────────────────────────────────────────────────── -->
-  <aside class="sidebar" role="navigation" aria-label="Admin navigation">
-    <div class="sidebar-logo">
-      <div class="sidebar-logo-icon" aria-hidden="true">E+</div>
-      <div class="sidebar-logo-text">
-        <div class="sidebar-logo-name">EduPlus</div>
-        <div class="sidebar-logo-sub">AI Timetable Maker</div>
-      </div>
-    </div>
-
-    <nav class="sidebar-nav">
-      <div class="nav-section-label">Overview</div>
-      <div class="nav-item active" id="nav-overview" onclick="showPanel('overview')" role="button" tabindex="0">
-        <span class="nav-item-icon">⊞</span> Dashboard
-      </div>
-
-      <div class="nav-section-label">Timetable</div>
-      <div class="nav-item" id="nav-timetable" onclick="showPanel('timetable')" role="button" tabindex="0">
-        <span class="nav-item-icon">📅</span> Timetable Grid
-      </div>
-      <div class="nav-item" id="nav-generate" onclick="showPanel('generate')" role="button" tabindex="0">
-        <span class="nav-item-icon">⚙</span> Generate &amp; Validate
-      </div>
-      <div class="nav-item" id="nav-conflicts" onclick="showPanel('conflicts')" role="button" tabindex="0">
-        <span class="nav-item-icon">⚠</span> Conflicts
-        <span class="nav-item-badge" id="conflict-count-badge">0</span>
-      </div>
-      <div class="nav-item" id="nav-compare" onclick="showPanel('compare')" role="button" tabindex="0">
-        <span class="nav-item-icon">⚖</span> Version Comparison
-      </div>
-      <div class="nav-item" id="nav-absences" onclick="showPanel('absences')" role="button" tabindex="0">
-        <span class="nav-item-icon">🩺</span> Absence Rescheduler
-      </div>
-
-      <div class="nav-section-label">Academic Data</div>
-      <div class="nav-item" id="nav-data" onclick="showPanel('data')" role="button" tabindex="0">
-        <span class="nav-item-icon">📊</span> Data &amp; CSV Import
-      </div>
-      <div class="nav-item" id="nav-teachers" onclick="showPanel('teachers')" role="button" tabindex="0">
-        <span class="nav-item-icon">👤</span> Teachers
-      </div>
-      <div class="nav-item" id="nav-rooms" onclick="showPanel('rooms')" role="button" tabindex="0">
-        <span class="nav-item-icon">🏛</span> Rooms &amp; Labs
-      </div>
-
-      <div class="nav-section-label">Requests</div>
-      <div class="nav-item" id="nav-requests" onclick="showPanel('requests')" role="button" tabindex="0">
-        <span class="nav-item-icon">📬</span> Request Inbox
-        <span class="nav-item-badge" id="request-count-badge">2</span>
-      </div>
-      <div class="nav-item" id="nav-queries" onclick="showPanel('queries')" role="button" tabindex="0">
-        <span class="nav-item-icon">💬</span> Query Inbox
-        <span class="nav-item-badge" id="query-count-badge">0</span>
-      </div>
-
-      <div id="nav-admin-section">
-        <div class="nav-section-label">Administration</div>
-        <div class="nav-item" id="nav-users" onclick="showPanel('users')" role="button" tabindex="0">
-          <span class="nav-item-icon">🔐</span> Users &amp; Roles
-        </div>
-        <div class="nav-item" id="nav-audit" onclick="showPanel('audit')" role="button" tabindex="0">
-          <span class="nav-item-icon">📜</span> Audit Logs
+    <!-- ─── SIDEBAR ─────────────────────────────────────────────────────────── -->
+    <aside class="sidebar" role="navigation" aria-label="Admin navigation">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon" aria-hidden="true">E+</div>
+        <div class="sidebar-logo-text">
+          <div class="sidebar-logo-name">EduPlus</div>
+          <div class="sidebar-logo-sub">AI Timetable Maker</div>
         </div>
       </div>
-    </nav>
 
-    <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="sidebar-avatar" id="sidebar-avatar" aria-hidden="true">PS</div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Overview</div>
+        <div class="nav-item active" id="nav-overview" onclick="showPanel('overview')" role="button" tabindex="0">
+          <span class="nav-item-icon">⊞</span> Dashboard
+        </div>
+
+        <div class="nav-section-label">Timetable</div>
+        <div class="nav-item" id="nav-timetable" onclick="showPanel('timetable')" role="button" tabindex="0">
+          <span class="nav-item-icon">📅</span> Timetable Grid
+        </div>
+        <div class="nav-item" id="nav-generate" onclick="showPanel('generate')" role="button" tabindex="0">
+          <span class="nav-item-icon">⚙</span> Generate &amp; Validate
+        </div>
+        <div class="nav-item" id="nav-conflicts" onclick="showPanel('conflicts')" role="button" tabindex="0">
+          <span class="nav-item-icon">⚠</span> Conflicts
+          <span class="nav-item-badge" id="conflict-count-badge">0</span>
+        </div>
+        <div class="nav-item" id="nav-compare" onclick="showPanel('compare')" role="button" tabindex="0">
+          <span class="nav-item-icon">⚖</span> Version Comparison
+        </div>
+        <div class="nav-item" id="nav-absences" onclick="showPanel('absences')" role="button" tabindex="0">
+          <span class="nav-item-icon">🩺</span> Absence Rescheduler
+        </div>
+
+        <div class="nav-section-label">Academic Data</div>
+        <div class="nav-item" id="nav-data" onclick="showPanel('data')" role="button" tabindex="0">
+          <span class="nav-item-icon">📊</span> Data &amp; CSV Import
+        </div>
+        <div class="nav-item" id="nav-teachers" onclick="showPanel('teachers')" role="button" tabindex="0">
+          <span class="nav-item-icon">👤</span> Teachers
+        </div>
+        <div class="nav-item" id="nav-rooms" onclick="showPanel('rooms')" role="button" tabindex="0">
+          <span class="nav-item-icon">🏛</span> Rooms &amp; Labs
+        </div>
+
+        <div class="nav-section-label">Requests</div>
+        <div class="nav-item" id="nav-requests" onclick="showPanel('requests')" role="button" tabindex="0">
+          <span class="nav-item-icon">📬</span> Request Inbox
+          <span class="nav-item-badge" id="request-count-badge">2</span>
+        </div>
+        <div class="nav-item" id="nav-queries" onclick="showPanel('queries')" role="button" tabindex="0">
+          <span class="nav-item-icon">💬</span> Query Inbox
+          <span class="nav-item-badge" id="query-count-badge">0</span>
+        </div>
+
+        <div id="nav-admin-section">
+          <div class="nav-section-label">Administration</div>
+          <div class="nav-item" id="nav-users" onclick="showPanel('users')" role="button" tabindex="0">
+            <span class="nav-item-icon">🔐</span> Users &amp; Roles
+          </div>
+          <div class="nav-item" id="nav-audit" onclick="showPanel('audit')" role="button" tabindex="0">
+            <span class="nav-item-icon">📜</span> Audit Logs
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-avatar" id="sidebar-avatar" aria-hidden="true">PS</div>
+          <div>
+            <div class="sidebar-user-name" id="sidebar-username">Dr. Priya Sharma</div>
+            <div class="sidebar-user-role" id="sidebar-role-label">Administrator</div>
+          </div>
+        </div>
+        <button class="sidebar-signout" id="signout-btn" onclick="signOut()" aria-label="Sign out">
+          <span>↩</span> Sign out
+        </button>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN CONTENT ────────────────────────────────────────────────────── -->
+    <div class="main-content">
+
+      <!-- Topbar -->
+      <header class="topbar" role="banner">
         <div>
-          <div class="sidebar-user-name" id="sidebar-username">Dr. Priya Sharma</div>
-          <div class="sidebar-user-role" id="sidebar-role-label">Administrator</div>
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+          <div class="topbar-subtitle">AIML Department · Example Engineering College · 2026–27</div>
         </div>
-      </div>
-      <button class="sidebar-signout" id="signout-btn" onclick="signOut()" aria-label="Sign out">
-        <span>↩</span> Sign out
-      </button>
-    </div>
-  </aside>
-
-  <!-- ─── MAIN CONTENT ────────────────────────────────────────────────────── -->
-  <div class="main-content">
-
-    <!-- Topbar -->
-    <header class="topbar" role="banner">
-      <div>
-        <div class="topbar-title" id="topbar-title">Dashboard</div>
-        <div class="topbar-subtitle">AIML Department · Example Engineering College · 2026–27</div>
-      </div>
-      <div class="topbar-actions">
-        <span class="badge badge-live" id="backend-status-badge">● Live Backend (FastAPI + CP-SAT)</span>
-        <span class="status-pill status-published" id="topbar-tt-pill"><span class="status-dot"></span> <span id="topbar-tt-label">Timetable v1</span></span>
-      </div>
-    </header>
-
-    <!-- Page content panels -->
-    <div class="page-content">
-
-      <!-- Backend connection banner -->
-      <div class="proto-banner" id="backend-connection-banner" role="note" aria-label="System status">
-        <span style="font-size:18px" id="connection-banner-icon">⚡</span>
-        <div id="connection-banner-text">
-          <strong>Live Backend Operational:</strong> FastAPI backend and Google OR-Tools CP-SAT scheduling engine are connected on PostgreSQL (Port 5433).
+        <div class="topbar-actions">
+          <span class="badge badge-live" id="backend-status-badge">● Live Backend (FastAPI + CP-SAT)</span>
+          <span class="status-pill status-published" id="topbar-tt-pill"><span class="status-dot"></span> <span
+              id="topbar-tt-label">Timetable v1</span></span>
         </div>
-      </div>
+      </header>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: OVERVIEW / DASHBOARD                                         -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-overview" class="panel active" aria-label="Dashboard overview">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Department Overview</h1>
-            <p class="section-desc">AIML Department — Academic Year 2026–27, Semester 5</p>
+      <!-- Page content panels -->
+      <div class="page-content">
+
+        <!-- Backend connection banner -->
+        <div class="proto-banner" id="backend-connection-banner" role="note" aria-label="System status">
+          <span style="font-size:18px" id="connection-banner-icon">⚡</span>
+          <div id="connection-banner-text">
+            <strong>Live Backend Operational:</strong> FastAPI backend and Google OR-Tools CP-SAT scheduling engine are
+            connected on PostgreSQL (Port 5433).
           </div>
         </div>
 
-        <!-- Stat cards -->
-        <div class="grid grid-cols-4" id="stat-cards" style="margin-bottom: var(--sp-6);">
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-blue" aria-hidden="true">🏛</div>
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: OVERVIEW / DASHBOARD                                         -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-overview" class="panel active" aria-label="Dashboard overview">
+          <div class="section-header">
             <div>
-              <div class="stat-value" id="stat-divisions">10</div>
-              <div class="stat-label">Divisions</div>
+              <h1 class="section-title">Department Overview</h1>
+              <p class="section-desc">AIML Department — Academic Year 2026–27, Semester 5</p>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-purple" aria-hidden="true">👤</div>
+
+          <!-- Stat cards -->
+          <div class="grid grid-cols-4" id="stat-cards" style="margin-bottom: var(--sp-6);">
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-blue" aria-hidden="true">🏛</div>
+              <div>
+                <div class="stat-value" id="stat-divisions">10</div>
+                <div class="stat-label">Divisions</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-purple" aria-hidden="true">👤</div>
+              <div>
+                <div class="stat-value" id="stat-teachers">12</div>
+                <div class="stat-label">Teachers</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-green" aria-hidden="true">🏛</div>
+              <div>
+                <div class="stat-value" id="stat-rooms">18</div>
+                <div class="stat-label">Rooms &amp; Labs</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-amber" aria-hidden="true">📬</div>
+              <div>
+                <div class="stat-value" id="stat-requests">2</div>
+                <div class="stat-label">Pending Requests</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-column layout -->
+          <div class="grid grid-content">
+            <!-- Left: Published timetable summary -->
             <div>
-              <div class="stat-value" id="stat-teachers">12</div>
-              <div class="stat-label">Teachers</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-green" aria-hidden="true">🏛</div>
-            <div>
-              <div class="stat-value" id="stat-rooms">18</div>
-              <div class="stat-label">Rooms &amp; Labs</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-amber" aria-hidden="true">📬</div>
-            <div>
-              <div class="stat-value" id="stat-requests">2</div>
-              <div class="stat-label">Pending Requests</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Two-column layout -->
-        <div class="grid grid-content">
-          <!-- Left: Published timetable summary -->
-          <div>
-            <div class="card" style="margin-bottom: var(--sp-5);">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">Published Timetable Status</div>
-                  <div class="card-subtitle">Timetable v1 — Year 3, Division A</div>
+              <div class="card" style="margin-bottom: var(--sp-5);">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Published Timetable Status</div>
+                    <div class="card-subtitle">Timetable v1 — Year 3, Division A</div>
+                  </div>
+                  <span class="status-pill status-published"><span class="status-dot"></span> Published</span>
                 </div>
-                <span class="status-pill status-published"><span class="status-dot"></span> Published</span>
-              </div>
-              <div class="card-body">
-                <div class="alert alert-info" role="note" style="margin-bottom: var(--sp-4);">
-                  <span class="alert-icon">ℹ</span>
-                  <span>
-                    <strong>Mock data:</strong> The timetable below was hand-crafted for this demo. 
-                    It was not produced by the CP-SAT constraint solver.
-                  </span>
-                </div>
+                <div class="card-body">
+                  <div class="alert alert-info" role="note" style="margin-bottom: var(--sp-4);">
+                    <span class="alert-icon">ℹ</span>
+                    <span>
+                      <strong>Mock data:</strong> The timetable below was hand-crafted for this demo.
+                      It was not produced by the CP-SAT constraint solver.
+                    </span>
+                  </div>
 
-                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-                  <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
-                    <div class="text-xs text-muted" style="margin-bottom: 4px;">Total Sessions (Week)</div>
-                    <div style="font-size: var(--text-xl); font-weight: 700;" id="overview-sessions">27</div>
-                  </div>
-                  <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
-                    <div class="text-xs text-muted" style="margin-bottom: 4px;">Published On</div>
-                    <div style="font-size: var(--text-sm); font-weight: 600;">18 Oct 2026</div>
-                  </div>
-                  <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
-                    <div class="text-xs text-muted" style="margin-bottom: 4px;">Validation Status</div>
-                    <div><span class="badge badge-success">✓ Passed</span></div>
-                  </div>
-                  <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
-                    <div class="text-xs text-muted" style="margin-bottom: 4px;">Published By</div>
-                    <div style="font-size: var(--text-sm); font-weight: 600;">Dr. Priya Sharma</div>
+                  <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                    <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
+                      <div class="text-xs text-muted" style="margin-bottom: 4px;">Total Sessions (Week)</div>
+                      <div style="font-size: var(--text-xl); font-weight: 700;" id="overview-sessions">27</div>
+                    </div>
+                    <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
+                      <div class="text-xs text-muted" style="margin-bottom: 4px;">Published On</div>
+                      <div style="font-size: var(--text-sm); font-weight: 600;">18 Oct 2026</div>
+                    </div>
+                    <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
+                      <div class="text-xs text-muted" style="margin-bottom: 4px;">Validation Status</div>
+                      <div><span class="badge badge-success">✓ Passed</span></div>
+                    </div>
+                    <div style="background:var(--gray-50); border-radius: var(--radius-md); padding: 12px;">
+                      <div class="text-xs text-muted" style="margin-bottom: 4px;">Published By</div>
+                      <div style="font-size: var(--text-sm); font-weight: 600;">Dr. Priya Sharma</div>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="card-footer">
-                <button class="btn btn-primary btn-sm" onclick="showPanel('timetable')">View Timetable Grid →</button>
-              </div>
-            </div>
-
-            <!-- Quick actions -->
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">Quick Actions</div>
-              </div>
-              <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
-                <button class="btn btn-generate w-full" onclick="showPanel('generate')" id="btn-quick-generate">
-                  ⚙ Generate New Timetable
-                </button>
-                <button class="btn btn-secondary w-full" onclick="showPanel('conflicts')">⚠ View Conflict Report (3 issues)</button>
-                <button class="btn btn-secondary w-full" id="btn-review-requests" onclick="showPanel('requests')">📬 Review Teacher Requests (2 pending)</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Policy summary -->
-          <div>
-            <div class="card" style="margin-bottom: var(--sp-5);">
-              <div class="card-header">
-                <div class="card-title">Scheduling Policy Summary</div>
-                <span class="badge badge-neutral">Provisional</span>
-              </div>
-              <div class="card-body">
-                <div style="font-size: var(--text-xs); color: var(--gray-500); margin-bottom: var(--sp-3);">
-                  Defaults per specification — to be confirmed with institution
-                </div>
-                <table style="font-size: var(--text-xs);">
-                  <tbody>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Working days</td><td style="padding:6px 8px; font-weight:600;">Mon–Fri</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Working hours</td><td style="padding:6px 8px; font-weight:600;">08:00–18:00</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Lunch window</td><td style="padding:6px 8px; font-weight:600;">12:00–15:00 (configurable per division)</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Div 3A lunch slot</td><td style="padding:6px 8px; font-weight:600;">13:00–14:00</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Max student hours/day</td><td style="padding:6px 8px; font-weight:600;">6 hours</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Max teacher hours/day</td><td style="padding:6px 8px; font-weight:600;">5 hours</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Max consecutive teaching</td><td style="padding:6px 8px; font-weight:600;">3 hours</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Lab session duration</td><td style="padding:6px 8px; font-weight:600;">2 consecutive hours</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Lab batches per division</td><td style="padding:6px 8px; font-weight:600;">3 (B1, B2, B3)</td></tr>
-                    <tr><td style="padding:6px 8px; color: var(--gray-500);">Solver</td><td style="padding:6px 8px; font-weight:600;">CP-SAT (planned, not yet built)</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Elective groups -->
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">Elective Enrollment Groups</div>
-                <span class="badge badge-info">Year 3 – Div A</span>
-              </div>
-              <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
-                <div id="elective-groups-list"></div>
-                <div class="alert alert-warning" role="note">
-                  <span class="alert-icon">⚠</span>
-                  <span><strong>EG_CV ↔ EG_NLP:</strong> These groups share students (E20–E28) and <strong>cannot run simultaneously</strong>. EG_ROBO has no overlap and may run parallel to either.</span>
+                <div class="card-footer">
+                  <button class="btn btn-primary btn-sm" onclick="showPanel('timetable')">View Timetable Grid →</button>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: TIMETABLE GRID                                               -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-timetable" class="panel hidden" aria-label="Timetable grid">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Timetable Grid</h1>
-            <p class="section-desc" id="grid-subtitle">Weekly timetable — Year 3, Division A (Semester 5)</p>
-          </div>
-          <div style="display:flex; gap: var(--sp-3); align-items: center;">
-            <span class="status-pill status-published" id="grid-status-pill"><span class="status-dot"></span> <span id="grid-status-text">Published — v1</span></span>
-            <span class="badge badge-live" id="grid-source-badge">Live DB Version</span>
-            <button class="btn btn-secondary btn-sm" id="btn-revalidate-current" onclick="revalidateActiveVersion()">⚙ Validate Version</button>
-          </div>
-        </div>
-
-        <!-- Filter bar -->
-        <div class="filter-bar" id="filter-bar" role="search" aria-label="Timetable filters">
-          <span class="filter-label" style="font-weight:700;">Version:</span>
-          <select class="filter-select" id="filter-version" aria-label="Select Timetable Version" style="font-weight:600; min-width:200px;" onchange="onVersionSelected(this.value)">
-            <!-- Populated dynamically -->
-          </select>
-          <span class="filter-label">Filter:</span>
-          <select class="filter-select" id="filter-year" aria-label="Filter by year" onchange="applyFilters()">
-            <option value="3">Year 3</option>
-            <option value="1">Year 1</option>
-            <option value="2">Year 2</option>
-            <option value="4">Year 4</option>
-          </select>
-          <select class="filter-select" id="filter-division" aria-label="Filter by division" onchange="applyFilters()">
-            <option value="A">Division A</option>
-            <option value="B">Division B</option>
-          </select>
-          <select class="filter-select" id="filter-teacher" aria-label="Filter by teacher" onchange="applyFilters()">
-            <option value="">All Teachers</option>
-          </select>
-          <select class="filter-select" id="filter-room" aria-label="Filter by room" onchange="applyFilters()">
-            <option value="">All Rooms</option>
-          </select>
-          <button class="btn btn-ghost btn-sm" onclick="resetFilters()">✕ Reset</button>
-        </div>
-
-        <!-- Legend -->
-        <div class="legend" role="note" aria-label="Session type legend">
-          <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Lecture</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div>Tutorial</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Lab Practical</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div>Elective</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#e5e7eb"></div>Lunch</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#ef4444; border: 2px solid #ef4444;"></div>Conflict</div>
-        </div>
-
-        <!-- Filter result notice -->
-        <div class="alert alert-info hidden" id="filter-notice" role="note" style="margin-bottom: 12px;">
-          <span class="alert-icon">ℹ</span>
-          <span id="filter-notice-text">Showing filtered sessions.</span>
-        </div>
-
-        <!-- Timetable grid -->
-        <div class="card" style="padding: var(--sp-4);">
-          <div class="tt-wrapper">
-            <div class="tt-grid" id="tt-grid" role="table" aria-label="Weekly timetable grid">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- View mode notice -->
-        <div class="alert alert-info" role="note" id="grid-mode-notice" style="margin-top: var(--sp-4);">
-          <span class="alert-icon">ℹ</span>
-          <span id="grid-mode-notice-text">
-            Click any session cell to see details or pin it before repair. Labs occupy 2-hour consecutive blocks.
-          </span>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: GENERATE & VALIDATE                                          -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-generate" class="panel hidden" aria-label="Generate and validate timetable">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Generate &amp; Validate</h1>
-            <p class="section-desc">Timetable generation and candidate review</p>
-          </div>
-        </div>
-
-        <!-- Solver status notice -->
-        <div class="alert alert-info" id="solver-notice-banner" role="alert" style="margin-bottom: var(--sp-5);">
-          <span class="alert-icon">⚡</span>
-          <div>
-            <strong>Google OR-Tools CP-SAT Scheduling Engine Connected.</strong>
-            Configure the parameters below and generate an optimal, multi-constraint timetable persisted directly to PostgreSQL.
-          </div>
-        </div>
-
-        <div class="grid grid-content">
-          <!-- Left: controls -->
-          <div>
-            <!-- Phase 5: AI Scheduling Assistant -->
-            <div class="card" style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); box-shadow: 0 2px 8px rgba(29, 78, 216, 0.06);">
-              <div class="card-header" style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);">
-                <div>
-                  <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
-                    <span>✨ AI Scheduling Assistant</span>
-                    <span class="badge badge-brand" id="ai-status-badge">Checking...</span>
-                  </div>
-                  <div class="card-subtitle">Natural-language constraint extraction &amp; solver guidance</div>
+              <!-- Quick actions -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Quick Actions</div>
                 </div>
-              </div>
-              <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
-                <div class="form-group">
-                  <label class="form-label" for="ai-prompt-input" style="display: flex; justify-content: space-between;">
-                    <span>Coordinator Instruction</span>
-                    <span style="font-size: var(--text-xs); color: var(--gray-500); font-weight: normal;">English NLP grounded against DB</span>
-                  </label>
-                  <textarea
-                    class="form-input"
-                    id="ai-prompt-input"
-                    rows="3"
-                    style="resize: vertical; font-size: var(--text-sm); line-height: 1.4;"
-                    placeholder="e.g., Give Dr. Priya Sharma no classes after 2 PM and avoid scheduling practicals on Monday"
-                  ></textarea>
-                </div>
-
-                <!-- Sample prompt chips -->
-                <div>
-                  <div style="font-size: var(--text-xs); color: var(--gray-600); font-weight: 600; margin-bottom: 6px;">
-                    Suggested Institutional Prompts:
-                  </div>
-                  <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="ai-prompt-chips">
-                    <button type="button" class="badge badge-neutral" style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);" onclick="setAIPrompt('Give Dr. Priya Sharma no classes after 2 PM')">
-                      🕒 Dr. Priya: No classes after 2 PM
-                    </button>
-                    <button type="button" class="badge badge-neutral" style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);" onclick="setAIPrompt('Avoid scheduling practicals on Monday')">
-                      🔬 Avoid Practicals on Monday
-                    </button>
-                    <button type="button" class="badge badge-neutral" style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);" onclick="setAIPrompt('Prefer morning slots and minimize idle gaps between lectures')">
-                      🌅 Morning Slots &amp; Fewer Gaps
-                    </button>
-                    <button type="button" class="badge badge-neutral" style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);" onclick="setAIPrompt('Limit teaching load to maximum 2 consecutive lectures')">
-                      ⏱ Limit Consecutive Lectures
-                    </button>
-                  </div>
-                </div>
-
-                <div style="display: flex; gap: var(--sp-2); margin-top: 4px;">
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    id="btn-ai-interpret"
-                    onclick="interpretAIPrompt()"
-                    style="flex: 1;"
-                  >
-                    <span>✨ Interpret with AI</span>
+                <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+                  <button class="btn btn-generate w-full" onclick="showPanel('generate')" id="btn-quick-generate">
+                    ⚙ Generate New Timetable
                   </button>
-                  <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="clearAIPrompt()"
-                  >
-                    Clear
-                  </button>
-                </div>
-
-                <!-- Interpretation Preview & Confirmation Area -->
-                <div id="ai-preview-container" style="display: none; margin-top: var(--sp-2);">
-                  <!-- Dynamically populated -->
+                  <button class="btn btn-secondary w-full" onclick="showPanel('conflicts')">⚠ View Conflict Report (3
+                    issues)</button>
+                  <button class="btn btn-secondary w-full" id="btn-review-requests" onclick="showPanel('requests')">📬
+                    Review Teacher Requests (2 pending)</button>
                 </div>
               </div>
             </div>
 
-            <!-- Solver parameters -->
-            <div class="card" style="margin-bottom: var(--sp-5);">
-              <div class="card-header">
-                <div class="card-title">Generation Parameters</div>
-                <span class="badge badge-live">CP-SAT Engine</span>
+            <!-- Right: Policy summary -->
+            <div>
+              <div class="card" style="margin-bottom: var(--sp-5);">
+                <div class="card-header">
+                  <div class="card-title">Scheduling Policy Summary</div>
+                  <span class="badge badge-neutral">Provisional</span>
+                </div>
+                <div class="card-body">
+                  <div style="font-size: var(--text-xs); color: var(--gray-500); margin-bottom: var(--sp-3);">
+                    Defaults per specification — to be confirmed with institution
+                  </div>
+                  <table style="font-size: var(--text-xs);">
+                    <tbody>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Working days</td>
+                        <td style="padding:6px 8px; font-weight:600;">Mon–Fri</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Working hours</td>
+                        <td style="padding:6px 8px; font-weight:600;">08:00–18:00</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Lunch window</td>
+                        <td style="padding:6px 8px; font-weight:600;">12:00–15:00 (configurable per division)</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Div 3A lunch slot</td>
+                        <td style="padding:6px 8px; font-weight:600;">13:00–14:00</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Max student hours/day</td>
+                        <td style="padding:6px 8px; font-weight:600;">6 hours</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Max teacher hours/day</td>
+                        <td style="padding:6px 8px; font-weight:600;">5 hours</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Max consecutive teaching</td>
+                        <td style="padding:6px 8px; font-weight:600;">3 hours</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Lab session duration</td>
+                        <td style="padding:6px 8px; font-weight:600;">2 consecutive hours</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Lab batches per division</td>
+                        <td style="padding:6px 8px; font-weight:600;">3 (B1, B2, B3)</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 8px; color: var(--gray-500);">Solver</td>
+                        <td style="padding:6px 8px; font-weight:600;">CP-SAT (planned, not yet built)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-              <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-4);">
-                <div class="form-group">
-                  <label class="form-label" for="param-department">Department</label>
-                  <select class="form-select" id="param-department"></select>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="param-year">Academic Year</label>
-                  <select class="form-select" id="param-year"></select>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="param-label">Version Label</label>
-                  <input class="form-input" id="param-label" type="text" value="AY2026-27 Sem 5 - Automated Candidate" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="param-timeout">Solver Time Limit (seconds)</label>
-                  <input class="form-input" id="param-timeout" type="number" value="30" min="5" max="300" />
-                </div>
-                <div style="display:flex; align-items:center; gap: 8px;">
-                  <input type="checkbox" id="param-check-soft" checked />
-                  <label for="param-check-soft" style="font-size: var(--text-sm); font-weight:600; cursor:pointer;">Optimize Soft Constraints (Compactness &amp; Preferences)</label>
-                </div>
-                <div style="margin-top: var(--sp-2);">
-                  <button
-                    class="btn btn-generate w-full"
-                    id="btn-generate-new"
-                    onclick="triggerRealGeneration()"
-                    aria-label="Generate timetable using CP-SAT"
-                  >
-                    <span id="gen-btn-icon">⚙</span>
-                    <span id="gen-btn-text">Generate New Timetable</span>
-                  </button>
-                  <p class="form-hint" style="margin-top: 8px; text-align: center;">
-                    ⚡ Runs CP-SAT solver and executes independent validation rules A01–C02.
-                  </p>
-                </div>
-              </div>
-            </div>
 
-            <!-- Candidate selection -->
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">Available Versions &amp; Candidates</div>
-                <span class="badge badge-brand" id="version-count-badge">0 saved</span>
-              </div>
-              <div class="card-body" id="candidates-container" style="display: flex; flex-direction: column; gap: var(--sp-3); max-height: 380px; overflow-y: auto;">
-                <!-- Populated dynamically from API -->
+              <!-- Elective groups -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Elective Enrollment Groups</div>
+                  <span class="badge badge-info">Year 3 – Div A</span>
+                </div>
+                <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+                  <div id="elective-groups-list"></div>
+                  <div class="alert alert-warning" role="note">
+                    <span class="alert-icon">⚠</span>
+                    <span><strong>EG_CV ↔ EG_NLP:</strong> These groups share students (E20–E28) and <strong>cannot run
+                        simultaneously</strong>. EG_ROBO has no overlap and may run parallel to either.</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+        </section>
 
-          <!-- Right: validation results -->
-          <div>
-            <div class="card" style="margin-bottom: var(--sp-5);">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">Solver Diagnostics &amp; Validation</div>
-                  <div class="card-subtitle" id="validation-subtitle">Select or generate a candidate</div>
-                </div>
-                <div id="validation-status-chip"></div>
-              </div>
-              <div class="card-body" id="validation-body">
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: TIMETABLE GRID                                               -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-timetable" class="panel hidden" aria-label="Timetable grid">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Timetable Grid</h1>
+              <p class="section-desc" id="grid-subtitle">Weekly timetable — Year 3, Division A (Semester 5)</p>
+            </div>
+            <div style="display:flex; gap: var(--sp-3); align-items: center;">
+              <span class="status-pill status-published" id="grid-status-pill"><span class="status-dot"></span> <span
+                  id="grid-status-text">Published — v1</span></span>
+              <span class="badge badge-live" id="grid-source-badge">Live DB Version</span>
+              <button class="btn btn-secondary btn-sm" id="btn-revalidate-current" onclick="revalidateActiveVersion()">⚙
+                Validate Version</button>
+            </div>
+          </div>
+
+          <!-- Filter bar -->
+          <div class="filter-bar" id="filter-bar" role="search" aria-label="Timetable filters">
+            <span class="filter-label" style="font-weight:700;">Version:</span>
+            <select class="filter-select" id="filter-version" aria-label="Select Timetable Version"
+              style="font-weight:600; min-width:200px;" onchange="onVersionSelected(this.value)">
+              <!-- Populated dynamically -->
+            </select>
+            <span class="filter-label">Filter:</span>
+            <select class="filter-select" id="filter-year" aria-label="Filter by year" onchange="applyFilters()">
+              <option value="3">Year 3</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="4">Year 4</option>
+            </select>
+            <select class="filter-select" id="filter-division" aria-label="Filter by division"
+              onchange="applyFilters()">
+              <option value="A">Division A</option>
+              <option value="B">Division B</option>
+            </select>
+            <select class="filter-select" id="filter-teacher" aria-label="Filter by teacher" onchange="applyFilters()">
+              <option value="">All Teachers</option>
+            </select>
+            <select class="filter-select" id="filter-room" aria-label="Filter by room" onchange="applyFilters()">
+              <option value="">All Rooms</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="resetFilters()">✕ Reset</button>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend" role="note" aria-label="Session type legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#3b82f6"></div>Lecture
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#ec4899"></div>Tutorial
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#10b981"></div>Lab Practical
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#8b5cf6"></div>Elective
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#e5e7eb"></div>Lunch
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#ef4444; border: 2px solid #ef4444;"></div>Conflict
+            </div>
+          </div>
+
+          <!-- Filter result notice -->
+          <div class="alert alert-info hidden" id="filter-notice" role="note" style="margin-bottom: 12px;">
+            <span class="alert-icon">ℹ</span>
+            <span id="filter-notice-text">Showing filtered sessions.</span>
+          </div>
+
+          <!-- Timetable grid -->
+          <div class="card" style="padding: var(--sp-4);">
+            <div class="tt-wrapper">
+              <div class="tt-grid" id="tt-grid" role="table" aria-label="Weekly timetable grid">
                 <!-- Populated by JS -->
               </div>
             </div>
+          </div>
 
-            <!-- AI Grounded Explanation -->
-            <div class="card" id="ai-explanation-card" style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); display: none;">
-              <div class="card-header" style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%); display: flex; justify-content: space-between; align-items: center;">
-                <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
-                  <span>💡 AI Schedule Analysis &amp; Insights</span>
+          <!-- View mode notice -->
+          <div class="alert alert-info" role="note" id="grid-mode-notice" style="margin-top: var(--sp-4);">
+            <span class="alert-icon">ℹ</span>
+            <span id="grid-mode-notice-text">
+              Click any session cell to see details or pin it before repair. Labs occupy 2-hour consecutive blocks.
+            </span>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: GENERATE & VALIDATE                                          -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-generate" class="panel hidden" aria-label="Generate and validate timetable">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Generate &amp; Validate</h1>
+              <p class="section-desc">Timetable generation and candidate review</p>
+            </div>
+          </div>
+
+          <!-- Solver status notice -->
+          <div class="alert alert-info" id="solver-notice-banner" role="alert" style="margin-bottom: var(--sp-5);">
+            <span class="alert-icon">⚡</span>
+            <div>
+              <strong>Google OR-Tools CP-SAT Scheduling Engine Connected.</strong>
+              Configure the parameters below and generate an optimal, multi-constraint timetable persisted directly to
+              PostgreSQL.
+            </div>
+          </div>
+
+          <div class="grid grid-content">
+            <!-- Left: controls -->
+            <div>
+              <!-- Phase 5: AI Scheduling Assistant -->
+              <div class="card"
+                style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); box-shadow: 0 2px 8px rgba(29, 78, 216, 0.06);">
+                <div class="card-header" style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);">
+                  <div>
+                    <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                      <span>✨ AI Scheduling Assistant</span>
+                      <span class="badge badge-brand" id="ai-status-badge">Checking...</span>
+                    </div>
+                    <div class="card-subtitle">Natural-language constraint extraction &amp; solver guidance</div>
+                  </div>
                 </div>
-                <span class="badge badge-brand">Grounded</span>
+                <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+                  <div class="form-group">
+                    <label class="form-label" for="ai-prompt-input"
+                      style="display: flex; justify-content: space-between;">
+                      <span>Coordinator Instruction</span>
+                      <span style="font-size: var(--text-xs); color: var(--gray-500); font-weight: normal;">English NLP
+                        grounded against DB</span>
+                    </label>
+                    <textarea class="form-input" id="ai-prompt-input" rows="3"
+                      style="resize: vertical; font-size: var(--text-sm); line-height: 1.4;"
+                      placeholder="e.g., Give Dr. Priya Sharma no classes after 2 PM and avoid scheduling practicals on Monday"></textarea>
+                  </div>
+
+                  <!-- Sample prompt chips -->
+                  <div>
+                    <div
+                      style="font-size: var(--text-xs); color: var(--gray-600); font-weight: 600; margin-bottom: 6px;">
+                      Suggested Institutional Prompts:
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="ai-prompt-chips">
+                      <button type="button" class="badge badge-neutral"
+                        style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);"
+                        onclick="setAIPrompt('Give Dr. Priya Sharma no classes after 2 PM')">
+                        🕒 Dr. Priya: No classes after 2 PM
+                      </button>
+                      <button type="button" class="badge badge-neutral"
+                        style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);"
+                        onclick="setAIPrompt('Avoid scheduling practicals on Monday')">
+                        🔬 Avoid Practicals on Monday
+                      </button>
+                      <button type="button" class="badge badge-neutral"
+                        style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);"
+                        onclick="setAIPrompt('Prefer morning slots and minimize idle gaps between lectures')">
+                        🌅 Morning Slots &amp; Fewer Gaps
+                      </button>
+                      <button type="button" class="badge badge-neutral"
+                        style="cursor: pointer; padding: 4px 8px; border: 1px solid var(--gray-300);"
+                        onclick="setAIPrompt('Limit teaching load to maximum 2 consecutive lectures')">
+                        ⏱ Limit Consecutive Lectures
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; gap: var(--sp-2); margin-top: 4px;">
+                    <button type="button" class="btn btn-primary" id="btn-ai-interpret" onclick="interpretAIPrompt()"
+                      style="flex: 1;">
+                      <span>✨ Interpret with AI</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="clearAIPrompt()">
+                      Clear
+                    </button>
+                  </div>
+
+                  <!-- Interpretation Preview & Confirmation Area -->
+                  <div id="ai-preview-container" style="display: none; margin-top: var(--sp-2);">
+                    <!-- Dynamically populated -->
+                  </div>
+                </div>
               </div>
-              <div class="card-body" id="ai-explanation-body">
-                <!-- Populated by JS -->
+
+              <!-- Solver parameters -->
+              <div class="card" style="margin-bottom: var(--sp-5);">
+                <div class="card-header">
+                  <div class="card-title">Generation Parameters</div>
+                  <span class="badge badge-live">CP-SAT Engine</span>
+                </div>
+                <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-4);">
+                  <div class="form-group">
+                    <label class="form-label" for="param-department">Department</label>
+                    <select class="form-select" id="param-department"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="param-year">Academic Year</label>
+                    <select class="form-select" id="param-year"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="param-label">Version Label</label>
+                    <input class="form-input" id="param-label" type="text"
+                      value="AY2026-27 Sem 5 - Automated Candidate" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="param-timeout">Solver Time Limit (seconds)</label>
+                    <input class="form-input" id="param-timeout" type="number" value="30" min="5" max="300" />
+                  </div>
+                  <div style="display:flex; align-items:center; gap: 8px;">
+                    <input type="checkbox" id="param-check-soft" checked />
+                    <label for="param-check-soft"
+                      style="font-size: var(--text-sm); font-weight:600; cursor:pointer;">Optimize Soft Constraints
+                      (Compactness &amp; Preferences)</label>
+                  </div>
+                  <div style="margin-top: var(--sp-2);">
+                    <button class="btn btn-generate w-full" id="btn-generate-new" onclick="triggerRealGeneration()"
+                      aria-label="Generate timetable using CP-SAT">
+                      <span id="gen-btn-icon">⚙</span>
+                      <span id="gen-btn-text">Generate New Timetable</span>
+                    </button>
+                    <p class="form-hint" style="margin-top: 8px; text-align: center;">
+                      ⚡ Runs CP-SAT solver and executes independent validation rules A01–C02.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Candidate selection -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Available Versions &amp; Candidates</div>
+                  <span class="badge badge-brand" id="version-count-badge">0 saved</span>
+                </div>
+                <div class="card-body" id="candidates-container"
+                  style="display: flex; flex-direction: column; gap: var(--sp-3); max-height: 380px; overflow-y: auto;">
+                  <!-- Populated dynamically from API -->
+                </div>
               </div>
             </div>
 
-            <!-- AI Explanation Trigger Button -->
-            <div style="margin-bottom: var(--sp-4);">
-              <button
-                class="btn btn-secondary w-full"
-                id="btn-ai-explain-results"
-                onclick="explainActiveCandidate()"
-                style="display: flex; align-items: center; justify-content: center; gap: 8px;"
-              >
-                <span>💡 Explain Solution &amp; Violations with AI</span>
-              </button>
-            </div>
-
-            <!-- Publish gate -->
-            <div id="publish-gate-panel"></div>
-
-            <!-- Phase 6: Controlled Approval & Publication Workflow -->
-            <div class="card" id="approval-workflow-card" style="margin-top: var(--sp-4); border: 1px solid var(--gray-200);">
-              <div class="card-header">
-                <div class="card-title">Approval &amp; Publication Workflow</div>
-                <span class="badge badge-brand" id="approval-stage-badge">Select a version</span>
-              </div>
-              <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
-                <div id="approval-meta-info" style="font-size: var(--text-xs); color: var(--gray-600);">
-                  Lifecycle: <strong>Candidate → Submit for Approval → Approved → Published</strong>
+            <!-- Right: validation results -->
+            <div>
+              <div class="card" style="margin-bottom: var(--sp-5);">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Solver Diagnostics &amp; Validation</div>
+                    <div class="card-subtitle" id="validation-subtitle">Select or generate a candidate</div>
+                  </div>
+                  <div id="validation-status-chip"></div>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" for="approval-comment-input">Approval Note / Rejection Reason (Optional)</label>
-                  <input class="form-input" id="approval-comment-input" type="text" placeholder="e.g., Reviewed all labs and faculty workloads" />
-                </div>
-                <div style="display: flex; flex-wrap: wrap; gap: var(--sp-2);">
-                  <button
-                    class="btn btn-primary"
-                    id="btn-submit-approval"
-                    onclick="submitCurrentForApproval()"
-                    style="flex: 1;"
-                  >📤 Submit for Approval</button>
-                  <button
-                    class="btn btn-success"
-                    id="btn-approve-version"
-                    onclick="approveCurrentCandidate()"
-                    style="flex: 1;"
-                  >✓ Approve</button>
-                  <button
-                    class="btn btn-secondary"
-                    id="btn-reject-version"
-                    onclick="rejectCurrentCandidate()"
-                    style="flex: 1; border-color: var(--orange-200); color: var(--orange-600);"
-                  >✕ Reject</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Publish button area -->
-            <div style="display: flex; gap: var(--sp-3); margin-top: var(--sp-4);">
-              <button
-                class="btn btn-success btn-lg"
-                id="btn-publish"
-                onclick="publishCurrentCandidate()"
-                aria-label="Publish approved timetable version"
-                style="flex:1;"
-              >🚀 Publish Approved Timetable</button>
-              <button class="btn btn-secondary btn-lg" onclick="showPanel('timetable')" style="flex:1;">
-                View Grid →
-              </button>
-            </div>
-            <p class="form-hint" id="publish-hint-text" style="text-align: center; margin-top: 8px;">
-              Only approved versions with zero Level A hard violations can be published. Prior published versions are archived.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: CONFLICTS                                                    -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-conflicts" class="panel hidden" aria-label="Conflict report">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Conflict Report</h1>
-            <p class="section-desc">Diagnostic candidate — Intentional violations for demonstration</p>
-          </div>
-          <span class="status-pill status-diagnostic"><span class="status-dot"></span> INCOMPLETE — Cannot Publish</span>
-        </div>
-
-        <div class="alert alert-error" role="alert" style="margin-bottom: var(--sp-5);">
-          <span class="alert-icon">⛔</span>
-          <div>
-            <strong>This timetable candidate is INCOMPLETE and contains hard constraint violations (Level A).</strong>
-            Publication is blocked. The diagnostic draft is shown here to demonstrate the conflict explanation workflow.
-            No Level A violation may be relaxed or bypassed.
-          </div>
-        </div>
-
-        <div class="grid grid-content">
-          <div id="conflict-list">
-            <!-- Populated by JS -->
-          </div>
-          <div>
-            <div class="card">
-              <div class="card-header"><div class="card-title">Conflict Summary</div></div>
-              <div class="card-body">
-                <div style="display: flex; flex-direction: column; gap: var(--sp-3);" id="conflict-summary">
+                <div class="card-body" id="validation-body">
                   <!-- Populated by JS -->
                 </div>
               </div>
+
+              <!-- AI Grounded Explanation -->
+              <div class="card" id="ai-explanation-card"
+                style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); display: none;">
+                <div class="card-header"
+                  style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%); display: flex; justify-content: space-between; align-items: center;">
+                  <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                    <span>💡 AI Schedule Analysis &amp; Insights</span>
+                  </div>
+                  <span class="badge badge-brand">Grounded</span>
+                </div>
+                <div class="card-body" id="ai-explanation-body">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <!-- AI Explanation Trigger Button -->
+              <div style="margin-bottom: var(--sp-4);">
+                <button class="btn btn-secondary w-full" id="btn-ai-explain-results" onclick="explainActiveCandidate()"
+                  style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                  <span>💡 Explain Solution &amp; Violations with AI</span>
+                </button>
+              </div>
+
+              <!-- Publish gate -->
+              <div id="publish-gate-panel"></div>
+
+              <!-- Phase 6: Controlled Approval & Publication Workflow -->
+              <div class="card" id="approval-workflow-card"
+                style="margin-top: var(--sp-4); border: 1px solid var(--gray-200);">
+                <div class="card-header">
+                  <div class="card-title">Approval &amp; Publication Workflow</div>
+                  <span class="badge badge-brand" id="approval-stage-badge">Select a version</span>
+                </div>
+                <div class="card-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+                  <div id="approval-meta-info" style="font-size: var(--text-xs); color: var(--gray-600);">
+                    Lifecycle: <strong>Candidate → Submit for Approval → Approved → Published</strong>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="approval-comment-input">Approval Note / Rejection Reason
+                      (Optional)</label>
+                    <input class="form-input" id="approval-comment-input" type="text"
+                      placeholder="e.g., Reviewed all labs and faculty workloads" />
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; gap: var(--sp-2);">
+                    <button class="btn btn-primary" id="btn-submit-approval" onclick="submitCurrentForApproval()"
+                      style="flex: 1;">📤 Submit for Approval</button>
+                    <button class="btn btn-success" id="btn-approve-version" onclick="approveCurrentCandidate()"
+                      style="flex: 1;">✓ Approve</button>
+                    <button class="btn btn-secondary" id="btn-reject-version" onclick="rejectCurrentCandidate()"
+                      style="flex: 1; border-color: var(--orange-200); color: var(--orange-600);">✕ Reject</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Publish button area -->
+              <div style="display: flex; gap: var(--sp-3); margin-top: var(--sp-4);">
+                <button class="btn btn-success btn-lg" id="btn-publish" onclick="publishCurrentCandidate()"
+                  aria-label="Publish approved timetable version" style="flex:1;">🚀 Publish Approved Timetable</button>
+                <button class="btn btn-secondary btn-lg" onclick="showPanel('timetable')" style="flex:1;">
+                  View Grid →
+                </button>
+              </div>
+              <p class="form-hint" id="publish-hint-text" style="text-align: center; margin-top: 8px;">
+                Only approved versions with zero Level A hard violations can be published. Prior published versions are
+                archived.
+              </p>
             </div>
-            <div class="card" style="margin-top: var(--sp-4);">
-              <div class="card-header"><div class="card-title">Rule Reference</div></div>
-              <div class="card-body">
-                <table style="font-size: var(--text-xs); width: 100%;">
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: CONFLICTS                                                    -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-conflicts" class="panel hidden" aria-label="Conflict report">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Conflict Report</h1>
+              <p class="section-desc">Diagnostic candidate — Intentional violations for demonstration</p>
+            </div>
+            <span class="status-pill status-diagnostic"><span class="status-dot"></span> INCOMPLETE — Cannot
+              Publish</span>
+          </div>
+
+          <div class="alert alert-error" role="alert" style="margin-bottom: var(--sp-5);">
+            <span class="alert-icon">⛔</span>
+            <div>
+              <strong>This timetable candidate is INCOMPLETE and contains hard constraint violations (Level A).</strong>
+              Publication is blocked. The diagnostic draft is shown here to demonstrate the conflict explanation
+              workflow.
+              No Level A violation may be relaxed or bypassed.
+            </div>
+          </div>
+
+          <div class="grid grid-content">
+            <div id="conflict-list">
+              <!-- Populated by JS -->
+            </div>
+            <div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Conflict Summary</div>
+                </div>
+                <div class="card-body">
+                  <div style="display: flex; flex-direction: column; gap: var(--sp-3);" id="conflict-summary">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+              <div class="card" style="margin-top: var(--sp-4);">
+                <div class="card-header">
+                  <div class="card-title">Rule Reference</div>
+                </div>
+                <div class="card-body">
+                  <table style="font-size: var(--text-xs); width: 100%;">
+                    <thead>
+                      <tr>
+                        <th>Rule ID</th>
+                        <th>Description</th>
+                        <th>Level</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>A01</code></td>
+                        <td>Teacher cannot teach two sessions simultaneously</td>
+                        <td><span class="badge badge-error">A</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>A02</code></td>
+                        <td>Room cannot host two sessions simultaneously</td>
+                        <td><span class="badge badge-error">A</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>A03</code></td>
+                        <td>Student cannot attend two sessions simultaneously</td>
+                        <td><span class="badge badge-error">A</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>A04</code></td>
+                        <td>Group conflicts from enrollment overlap</td>
+                        <td><span class="badge badge-error">A</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>A08</code></td>
+                        <td>Labs cannot span a target group's lunch period</td>
+                        <td><span class="badge badge-error">A</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>B01</code></td>
+                        <td>All requirements must be scheduled (publication eligibility)</td>
+                        <td><span class="badge badge-warning">B</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: VERSION COMPARISON & REPAIR                                 -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-compare" class="panel hidden" aria-label="Version comparison and localized repair">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Version Comparison &amp; Localized Repair</h1>
+              <p class="section-desc">Audit differences between schedule versions and perform non-disruptive repairs</p>
+            </div>
+            <span class="badge badge-brand">Audit &amp; Diff Engine</span>
+          </div>
+
+          <div class="card" style="margin-bottom: var(--sp-5);">
+            <div class="card-header">
+              <div class="card-title">Select Versions to Compare</div>
+            </div>
+            <div class="card-body">
+              <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--sp-4); align-items: flex-end;">
+                <div class="form-group">
+                  <label class="form-label" for="compare-version-a">Base Version (Version A)</label>
+                  <select class="form-select" id="compare-version-a"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="compare-version-b">Comparison Version (Version B)</label>
+                  <select class="form-select" id="compare-version-b"></select>
+                </div>
+                <div>
+                  <button class="btn btn-primary" id="btn-run-compare" onclick="runVersionComparison()">
+                    ⚖ Compare Versions
+                  </button>
+                  <button class="btn btn-secondary" id="btn-run-ai-compare" onclick="runVersionComparisonWithAI()"
+                    style="margin-left: 8px;">
+                    💡 Explain with AI
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Summary Cards -->
+          <div class="grid grid-cols-4" id="compare-stats" style="margin-bottom: var(--sp-5); display: none;">
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-blue">➕</div>
+              <div>
+                <div class="stat-value" id="diff-added-count">0</div>
+                <div class="stat-label">Added Sessions</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-amber">🔀</div>
+              <div>
+                <div class="stat-value" id="diff-moved-count">0</div>
+                <div class="stat-label">Moved / Rescheduled</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-red">➖</div>
+              <div>
+                <div class="stat-value" id="diff-removed-count">0</div>
+                <div class="stat-label">Removed Sessions</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-green">✓</div>
+              <div>
+                <div class="stat-value" id="diff-unchanged-count">0</div>
+                <div class="stat-label">Unchanged Sessions</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 5: AI Version Diff Explanation -->
+          <div class="card" id="ai-diff-container"
+            style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); display: none;">
+            <div class="card-header"
+              style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%); display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                <span>💡 AI Schedule Evolution Analysis</span>
+              </div>
+              <span class="badge badge-brand">Audit Insight</span>
+            </div>
+            <div class="card-body" id="ai-diff-body">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Diff Table -->
+          <div class="card" id="compare-diff-card" style="margin-bottom: var(--sp-6); display: none;">
+            <div class="card-header">
+              <div class="card-title">Session-Level Differences</div>
+              <div class="text-xs text-muted" id="compare-diff-subtitle"></div>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Assignment / Subject</th>
+                    <th>Teacher</th>
+                    <th>Version A (Original)</th>
+                    <th>Version B (New)</th>
+                  </tr>
+                </thead>
+                <tbody id="compare-diff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Localized Repair Section -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Localized Repair (Targeted Rescheduling)</div>
+                <div class="card-subtitle">Keep pinned sessions fixed and re-schedule only conflicting or unfrozen
+                  assignments</div>
+              </div>
+              <span class="badge badge-orange">CP-SAT Minimal Perturbation</span>
+            </div>
+            <div class="card-body">
+              <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--sp-4); align-items: flex-end;">
+                <div class="form-group">
+                  <label class="form-label" for="repair-source-version">Source Version to Repair</label>
+                  <select class="form-select" id="repair-source-version"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="repair-label">Repaired Version Label</label>
+                  <input class="form-input" id="repair-label" type="text" value="AY2026-27 Sem 5 - Localized Repair" />
+                </div>
+                <div>
+                  <button class="btn btn-orange" id="btn-run-repair" onclick="runLocalizedRepair()">
+                    🔧 Run Localized Repair
+                  </button>
+                </div>
+              </div>
+              <p class="form-hint" style="margin-top: 10px;">
+                ℹ Frozen/pinned sessions from the source version will be strictly preserved at their current slots and
+                rooms.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: TEACHERS                                                     -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-teachers" class="panel hidden" aria-label="Teachers list">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Teachers</h1>
+              <p class="section-desc">AIML Department teaching staff</p>
+            </div>
+            <span class="badge badge-mock">Mock Data</span>
+          </div>
+          <div class="card">
+            <div class="table-wrapper">
+              <table id="teachers-table" aria-label="Teachers table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Designation</th>
+                    <th>Specializations</th>
+                    <th>Assignments</th>
+                  </tr>
+                </thead>
+                <tbody id="teachers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: ROOMS                                                        -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-rooms" class="panel hidden" aria-label="Rooms and labs">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Rooms &amp; Laboratories</h1>
+              <p class="section-desc">Available spaces for scheduling</p>
+            </div>
+            <span class="badge badge-mock">Mock Data</span>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Room type tabs">
+            <button class="tab-btn active" role="tab" aria-selected="true" id="tab-classrooms"
+              onclick="showRoomTab('classrooms')">Classrooms</button>
+            <button class="tab-btn" role="tab" aria-selected="false" id="tab-labs"
+              onclick="showRoomTab('labs')">Laboratories</button>
+          </div>
+
+          <div id="rooms-tab-classrooms" class="tab-panel active">
+            <div class="card">
+              <div class="table-wrapper">
+                <table aria-label="Classrooms table">
                   <thead>
                     <tr>
-                      <th>Rule ID</th><th>Description</th><th>Level</th>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Capacity</th>
+                      <th>Floor</th>
+                      <th>Type</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr><td><code>A01</code></td><td>Teacher cannot teach two sessions simultaneously</td><td><span class="badge badge-error">A</span></td></tr>
-                    <tr><td><code>A02</code></td><td>Room cannot host two sessions simultaneously</td><td><span class="badge badge-error">A</span></td></tr>
-                    <tr><td><code>A03</code></td><td>Student cannot attend two sessions simultaneously</td><td><span class="badge badge-error">A</span></td></tr>
-                    <tr><td><code>A04</code></td><td>Group conflicts from enrollment overlap</td><td><span class="badge badge-error">A</span></td></tr>
-                    <tr><td><code>A08</code></td><td>Labs cannot span a target group's lunch period</td><td><span class="badge badge-error">A</span></td></tr>
-                    <tr><td><code>B01</code></td><td>All requirements must be scheduled (publication eligibility)</td><td><span class="badge badge-warning">B</span></td></tr>
-                  </tbody>
+                  <tbody id="classrooms-tbody"></tbody>
                 </table>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: VERSION COMPARISON & REPAIR                                 -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-compare" class="panel hidden" aria-label="Version comparison and localized repair">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Version Comparison &amp; Localized Repair</h1>
-            <p class="section-desc">Audit differences between schedule versions and perform non-disruptive repairs</p>
-          </div>
-          <span class="badge badge-brand">Audit &amp; Diff Engine</span>
-        </div>
-
-        <div class="card" style="margin-bottom: var(--sp-5);">
-          <div class="card-header">
-            <div class="card-title">Select Versions to Compare</div>
-          </div>
-          <div class="card-body">
-            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--sp-4); align-items: flex-end;">
-              <div class="form-group">
-                <label class="form-label" for="compare-version-a">Base Version (Version A)</label>
-                <select class="form-select" id="compare-version-a"></select>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="compare-version-b">Comparison Version (Version B)</label>
-                <select class="form-select" id="compare-version-b"></select>
-              </div>
-              <div>
-                <button class="btn btn-primary" id="btn-run-compare" onclick="runVersionComparison()">
-                  ⚖ Compare Versions
-                </button>
-                <button class="btn btn-secondary" id="btn-run-ai-compare" onclick="runVersionComparisonWithAI()" style="margin-left: 8px;">
-                  💡 Explain with AI
-                </button>
+          <div id="rooms-tab-labs" class="tab-panel">
+            <div class="card">
+              <div class="table-wrapper">
+                <table aria-label="Laboratories table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Capacity</th>
+                      <th>Floor</th>
+                      <th>Equipment</th>
+                    </tr>
+                  </thead>
+                  <tbody id="labs-tbody"></tbody>
+                </table>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Comparison Summary Cards -->
-        <div class="grid grid-cols-4" id="compare-stats" style="margin-bottom: var(--sp-5); display: none;">
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-blue">➕</div>
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: DATA OVERVIEW & CSV IMPORT                                   -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-data" class="panel hidden" aria-label="Institutional data overview and CSV import">
+          <div class="section-header">
             <div>
-              <div class="stat-value" id="diff-added-count">0</div>
-              <div class="stat-label">Added Sessions</div>
+              <h1 class="section-title">Institutional Data &amp; CSV Import</h1>
+              <p class="section-desc">Inspect live database records (seeded demo data clearly flagged), validate
+                readiness, and import CSV data</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary" onclick="loadDataOverview()">↻ Refresh Dataset</button>
+              <button class="btn btn-primary" onclick="runPreGenValidation()">✓ Validate Before Generation</button>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-amber">🔀</div>
-            <div>
-              <div class="stat-value" id="diff-moved-count">0</div>
-              <div class="stat-label">Moved / Rescheduled</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-red">➖</div>
-            <div>
-              <div class="stat-value" id="diff-removed-count">0</div>
-              <div class="stat-label">Removed Sessions</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon stat-icon-green">✓</div>
-            <div>
-              <div class="stat-value" id="diff-unchanged-count">0</div>
-              <div class="stat-label">Unchanged Sessions</div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Phase 5: AI Version Diff Explanation -->
-        <div class="card" id="ai-diff-container" style="margin-bottom: var(--sp-5); border: 1px solid var(--brand-200); display: none;">
-          <div class="card-header" style="background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%); display: flex; justify-content: space-between; align-items: center;">
-            <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
-              <span>💡 AI Schedule Evolution Analysis</span>
-            </div>
-            <span class="badge badge-brand">Audit Insight</span>
+          <div class="alert alert-warning" id="data-origin-banner" role="note" style="margin-bottom: var(--sp-4);">
+            <span class="alert-icon">🏷</span>
+            <span id="data-origin-banner-text">Loading dataset origin…</span>
           </div>
-          <div class="card-body" id="ai-diff-body">
-            <!-- Populated by JS -->
-          </div>
-        </div>
 
-        <!-- Diff Table -->
-        <div class="card" id="compare-diff-card" style="margin-bottom: var(--sp-6); display: none;">
-          <div class="card-header">
-            <div class="card-title">Session-Level Differences</div>
-            <div class="text-xs text-muted" id="compare-diff-subtitle"></div>
-          </div>
-          <div class="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Status</th>
-                  <th>Assignment / Subject</th>
-                  <th>Teacher</th>
-                  <th>Version A (Original)</th>
-                  <th>Version B (New)</th>
-                </tr>
-              </thead>
-              <tbody id="compare-diff-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Localized Repair Section -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Localized Repair (Targeted Rescheduling)</div>
-              <div class="card-subtitle">Keep pinned sessions fixed and re-schedule only conflicting or unfrozen assignments</div>
+          <div class="card" style="margin-bottom: var(--sp-5);">
+            <div class="card-header">
+              <div class="card-title">Pre-Generation Dataset Readiness</div>
+              <span class="badge" id="dataset-ready-badge">Checking…</span>
             </div>
-            <span class="badge badge-orange">CP-SAT Minimal Perturbation</span>
+            <div class="card-body" id="dataset-validation-body">
+              <p class="text-muted">Click "Validate Before Generation" to inspect dataset completeness.</p>
+            </div>
           </div>
-          <div class="card-body">
-            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--sp-4); align-items: flex-end;">
-              <div class="form-group">
-                <label class="form-label" for="repair-source-version">Source Version to Repair</label>
-                <select class="form-select" id="repair-source-version"></select>
+
+          <div class="grid-content" style="margin-bottom: var(--sp-5);">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">CSV / Excel Data Import</div>
+                <button class="btn btn-ghost btn-sm" onclick="loadCsvTemplate()">⬇ Load Sample Template</button>
               </div>
-              <div class="form-group">
-                <label class="form-label" for="repair-label">Repaired Version Label</label>
-                <input class="form-input" id="repair-label" type="text" value="AY2026-27 Sem 5 - Localized Repair" />
-              </div>
-              <div>
-                <button class="btn btn-orange" id="btn-run-repair" onclick="runLocalizedRepair()">
-                  🔧 Run Localized Repair
-                </button>
+              <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <select class="form-select" id="import-entity-type" style="flex:1; min-width:180px;">
+                    <option value="teachers">Teachers</option>
+                    <option value="subjects">Subjects</option>
+                    <option value="rooms">Classrooms &amp; Labs</option>
+                    <option value="divisions">Divisions &amp; Batches</option>
+                    <option value="assignments">Teaching Assignments</option>
+                    <option value="teacher_qualifications">Teacher Qualifications</option>
+                    <option value="teacher_availability">Teacher Availability</option>
+                    <option value="holidays">Institutional Holidays</option>
+                  </select>
+                  <input type="file" id="import-file-input" accept=".csv,.xlsx" class="form-input" style="flex:1;" />
+                </div>
+                <textarea class="form-textarea" id="import-csv-text" rows="5"
+                  placeholder="Paste CSV rows here or choose a .csv / .xlsx file above…"></textarea>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-secondary" onclick="previewCsvImport()">🔍 Preview &amp; Validate Rows</button>
+                  <button class="btn btn-primary" id="btn-commit-import" disabled onclick="commitCsvImport()">✓ Confirm
+                    &amp; Import</button>
+                </div>
+                <div id="import-preview-result"></div>
               </div>
             </div>
-            <p class="form-hint" style="margin-top: 10px;">
-              ℹ Frozen/pinned sessions from the source version will be strictly preserved at their current slots and rooms.
-            </p>
-          </div>
-        </div>
-      </section>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: TEACHERS                                                     -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-teachers" class="panel hidden" aria-label="Teachers list">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Teachers</h1>
-            <p class="section-desc">AIML Department teaching staff</p>
-          </div>
-          <span class="badge badge-mock">Mock Data</span>
-        </div>
-        <div class="card">
-          <div class="table-wrapper">
-            <table id="teachers-table" aria-label="Teachers table">
-              <thead>
-                <tr>
-                  <th>ID</th><th>Name</th><th>Designation</th><th>Specializations</th><th>Assignments</th>
-                </tr>
-              </thead>
-              <tbody id="teachers-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: ROOMS                                                        -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-rooms" class="panel hidden" aria-label="Rooms and labs">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Rooms &amp; Laboratories</h1>
-            <p class="section-desc">Available spaces for scheduling</p>
-          </div>
-          <span class="badge badge-mock">Mock Data</span>
-        </div>
-
-        <div class="tabs" role="tablist" aria-label="Room type tabs">
-          <button class="tab-btn active" role="tab" aria-selected="true" id="tab-classrooms" onclick="showRoomTab('classrooms')">Classrooms</button>
-          <button class="tab-btn" role="tab" aria-selected="false" id="tab-labs" onclick="showRoomTab('labs')">Laboratories</button>
-        </div>
-
-        <div id="rooms-tab-classrooms" class="tab-panel active">
-          <div class="card">
-            <div class="table-wrapper">
-              <table aria-label="Classrooms table">
-                <thead><tr><th>ID</th><th>Name</th><th>Capacity</th><th>Floor</th><th>Type</th></tr></thead>
-                <tbody id="classrooms-tbody"></tbody>
-              </table>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Add Teaching Assignment / Holiday</div>
+              </div>
+              <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="font-size:var(--text-xs); font-weight:700; color:var(--gray-500);">ADD HOLIDAY</div>
+                <div style="display:flex; gap:8px;">
+                  <input type="date" id="hol-date" class="form-input" />
+                  <input type="text" id="hol-name" class="form-input" placeholder="Holiday name (e.g. Convocation)" />
+                  <button class="btn btn-secondary btn-sm" onclick="addInstitutionalHoliday()">+ Add</button>
+                </div>
+                <div class="divider"></div>
+                <div style="font-size:var(--text-xs); font-weight:700; color:var(--gray-500);">DATASET SUMMARY COUNTS
+                </div>
+                <div id="data-counts-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"></div>
+              </div>
             </div>
           </div>
-        </div>
-        <div id="rooms-tab-labs" class="tab-panel">
-          <div class="card">
-            <div class="table-wrapper">
-              <table aria-label="Laboratories table">
-                <thead><tr><th>ID</th><th>Name</th><th>Capacity</th><th>Floor</th><th>Equipment</th></tr></thead>
-                <tbody id="labs-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: DATA OVERVIEW & CSV IMPORT                                   -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-data" class="panel hidden" aria-label="Institutional data overview and CSV import">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Institutional Data &amp; CSV Import</h1>
-            <p class="section-desc">Inspect live database records (seeded demo data clearly flagged), validate readiness, and import CSV data</p>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-secondary" onclick="loadDataOverview()">↻ Refresh Dataset</button>
-            <button class="btn btn-primary" onclick="runPreGenValidation()">✓ Validate Before Generation</button>
-          </div>
-        </div>
-
-        <div class="alert alert-warning" id="data-origin-banner" role="note" style="margin-bottom: var(--sp-4);">
-          <span class="alert-icon">🏷</span>
-          <span id="data-origin-banner-text">Loading dataset origin…</span>
-        </div>
-
-        <div class="card" style="margin-bottom: var(--sp-5);">
-          <div class="card-header">
-            <div class="card-title">Pre-Generation Dataset Readiness</div>
-            <span class="badge" id="dataset-ready-badge">Checking…</span>
-          </div>
-          <div class="card-body" id="dataset-validation-body">
-            <p class="text-muted">Click "Validate Before Generation" to inspect dataset completeness.</p>
-          </div>
-        </div>
-
-        <div class="grid-content" style="margin-bottom: var(--sp-5);">
           <div class="card">
             <div class="card-header">
-              <div class="card-title">CSV / Excel Data Import</div>
-              <button class="btn btn-ghost btn-sm" onclick="loadCsvTemplate()">⬇ Load Sample Template</button>
+              <div class="card-title">Live Institutional Records</div>
             </div>
-            <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <select class="form-select" id="import-entity-type" style="flex:1; min-width:180px;">
-                  <option value="teachers">Teachers</option>
-                  <option value="subjects">Subjects</option>
-                  <option value="rooms">Classrooms &amp; Labs</option>
-                  <option value="divisions">Divisions &amp; Batches</option>
-                  <option value="assignments">Teaching Assignments</option>
-                  <option value="teacher_qualifications">Teacher Qualifications</option>
-                  <option value="teacher_availability">Teacher Availability</option>
-                  <option value="holidays">Institutional Holidays</option>
-                </select>
-                <input type="file" id="import-file-input" accept=".csv,.xlsx" class="form-input" style="flex:1;" />
+            <div class="card-body">
+              <div class="subtabs">
+                <button class="subtab-btn active" onclick="showDataTab('teachers', this)">Teachers &amp;
+                  Qualifications</button>
+                <button class="subtab-btn" onclick="showDataTab('subjects', this)">Subjects</button>
+                <button class="subtab-btn" onclick="showDataTab('rooms', this)">Rooms &amp; Labs</button>
+                <button class="subtab-btn" onclick="showDataTab('divisions', this)">Divisions &amp; Batches</button>
+                <button class="subtab-btn" onclick="showDataTab('assignments', this)">Teaching Assignments</button>
+                <button class="subtab-btn" onclick="showDataTab('holidays', this)">Days, Slots &amp; Holidays</button>
               </div>
-              <textarea class="form-textarea" id="import-csv-text" rows="5" placeholder="Paste CSV rows here or choose a .csv / .xlsx file above…"></textarea>
-              <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary" onclick="previewCsvImport()">🔍 Preview &amp; Validate Rows</button>
-                <button class="btn btn-primary" id="btn-commit-import" disabled onclick="commitCsvImport()">✓ Confirm &amp; Import</button>
-              </div>
-              <div id="import-preview-result"></div>
+              <div id="data-records-table" class="table-wrapper"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: POST-PUBLICATION ABSENCE RESCHEDULER                         -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-absences" class="panel hidden" aria-label="Post-publication teacher absence rescheduler">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Absence Rescheduler</h1>
+              <p class="section-desc">Handle post-publication faculty unavailability: reschedule via CP-SAT, assign
+                qualified substitutes, or propose cancellations with review</p>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header"><div class="card-title">Add Teaching Assignment / Holiday</div></div>
-            <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
-              <div style="font-size:var(--text-xs); font-weight:700; color:var(--gray-500);">ADD HOLIDAY</div>
-              <div style="display:flex; gap:8px;">
-                <input type="date" id="hol-date" class="form-input" />
-                <input type="text" id="hol-name" class="form-input" placeholder="Holiday name (e.g. Convocation)" />
-                <button class="btn btn-secondary btn-sm" onclick="addInstitutionalHoliday()">+ Add</button>
+          <div class="grid-content">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Report Unavailable Teachers</div>
               </div>
-              <div class="divider"></div>
-              <div style="font-size:var(--text-xs); font-weight:700; color:var(--gray-500);">DATASET SUMMARY COUNTS</div>
-              <div id="data-counts-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">Live Institutional Records</div></div>
-          <div class="card-body">
-            <div class="subtabs">
-              <button class="subtab-btn active" onclick="showDataTab('teachers', this)">Teachers &amp; Qualifications</button>
-              <button class="subtab-btn" onclick="showDataTab('subjects', this)">Subjects</button>
-              <button class="subtab-btn" onclick="showDataTab('rooms', this)">Rooms &amp; Labs</button>
-              <button class="subtab-btn" onclick="showDataTab('divisions', this)">Divisions &amp; Batches</button>
-              <button class="subtab-btn" onclick="showDataTab('assignments', this)">Teaching Assignments</button>
-              <button class="subtab-btn" onclick="showDataTab('holidays', this)">Days, Slots &amp; Holidays</button>
-            </div>
-            <div id="data-records-table" class="table-wrapper"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: POST-PUBLICATION ABSENCE RESCHEDULER                         -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-absences" class="panel hidden" aria-label="Post-publication teacher absence rescheduler">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Absence Rescheduler</h1>
-            <p class="section-desc">Handle post-publication faculty unavailability: reschedule via CP-SAT, assign qualified substitutes, or propose cancellations with review</p>
-          </div>
-        </div>
-
-        <div class="grid-content">
-          <div class="card">
-            <div class="card-header"><div class="card-title">Report Unavailable Teachers</div></div>
-            <div class="card-body" style="display:flex; flex-direction:column; gap:14px;">
-              <div>
-                <label class="form-label">Select Unavailable Teachers</label>
-                <div id="absence-teacher-list" style="max-height:190px; overflow-y:auto; border:1px solid var(--gray-200); border-radius:var(--radius-md); padding:8px; display:flex; flex-direction:column; gap:6px;"></div>
+              <div class="card-body" style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <label class="form-label">Select Unavailable Teachers</label>
+                  <div id="absence-teacher-list"
+                    style="max-height:190px; overflow-y:auto; border:1px solid var(--gray-200); border-radius:var(--radius-md); padding:8px; display:flex; flex-direction:column; gap:6px;">
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Select Unavailable Days</label>
+                  <div id="absence-days-list" style="display:flex; flex-wrap:wrap; gap:10px;">
+                    <label><input type="checkbox" value="Monday" checked /> Monday</label>
+                    <label><input type="checkbox" value="Tuesday" checked /> Tuesday</label>
+                    <label><input type="checkbox" value="Wednesday" checked /> Wednesday</label>
+                    <label><input type="checkbox" value="Thursday" /> Thursday</label>
+                    <label><input type="checkbox" value="Friday" /> Friday</label>
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label" for="absence-reason">Reason</label>
+                  <input type="text" id="absence-reason" class="form-input"
+                    placeholder="e.g. Faculty conference / medical leave for 3 days" />
+                </div>
+                <label style="font-size:var(--text-xs); display:flex; align-items:center; gap:6px;">
+                  <input type="checkbox" id="absence-allow-sub" checked /> Allow qualified substitute teachers when slot
+                  cannot move
+                </label>
+                <button class="btn btn-primary" id="btn-run-absence-plan" onclick="runAbsenceReschedulePlan()">🩺
+                  Analyze Impact &amp; Propose Reschedule</button>
               </div>
-              <div>
-                <label class="form-label">Select Unavailable Days</label>
-                <div id="absence-days-list" style="display:flex; flex-wrap:wrap; gap:10px;">
-                  <label><input type="checkbox" value="Monday" checked /> Monday</label>
-                  <label><input type="checkbox" value="Tuesday" checked /> Tuesday</label>
-                  <label><input type="checkbox" value="Wednesday" checked /> Wednesday</label>
-                  <label><input type="checkbox" value="Thursday" /> Thursday</label>
-                  <label><input type="checkbox" value="Friday" /> Friday</label>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Proposed Rescheduling &amp; Cancellations</div>
+              </div>
+              <div class="card-body" id="absence-proposal-result">
+                <div class="empty-state">
+                  <div class="empty-state-icon">🩺</div>
+                  <div class="empty-state-title">No proposal generated yet</div>
+                  <div class="empty-state-desc">Select unavailable teachers &amp; days on the left (or type into the 🤖
+                    AI Assistant) to analyze published sessions.</div>
                 </div>
               </div>
-              <div>
-                <label class="form-label" for="absence-reason">Reason</label>
-                <input type="text" id="absence-reason" class="form-input" placeholder="e.g. Faculty conference / medical leave for 3 days" />
-              </div>
-              <label style="font-size:var(--text-xs); display:flex; align-items:center; gap:6px;">
-                <input type="checkbox" id="absence-allow-sub" checked /> Allow qualified substitute teachers when slot cannot move
-              </label>
-              <button class="btn btn-primary" id="btn-run-absence-plan" onclick="runAbsenceReschedulePlan()">🩺 Analyze Impact &amp; Propose Reschedule</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: REQUEST INBOX                                                -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-requests" class="panel hidden" aria-label="Teacher request inbox">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Request Inbox</h1>
+              <p class="section-desc">Teacher scheduling requests — pending review</p>
+            </div>
+          </div>
+
+          <div class="alert alert-info" role="note" id="requests-mode-banner" style="margin-bottom: var(--sp-5);">
+            <span class="alert-icon">ℹ</span>
+            <span id="requests-mode-text">
+              <strong>Demo requests only.</strong> The backend is not connected, so Approve/Reject here update local
+              demo state only.
+            </span>
+          </div>
+
+          <div class="card" id="requests-card">
+            <div id="requests-list"><!-- Populated by JS --></div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: QUERY INBOX                                                  -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-queries" class="panel hidden" aria-label="Teacher and student query inbox">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Query Inbox</h1>
+              <p class="section-desc">Questions from teachers and students in your department</p>
+            </div>
+          </div>
+          <div class="card">
+            <div id="queries-list"></div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: USERS & ROLES (ADMIN ONLY)                                   -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-users" class="panel hidden" aria-label="User and role management">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Users &amp; Roles</h1>
+              <p class="section-desc">Manage institutional accounts, role assignments, and timetable approval
+                permissions</p>
+            </div>
+            <span class="badge badge-orange">Admin Only</span>
+          </div>
+
+          <div class="card" style="margin-bottom: var(--sp-5);">
+            <div class="card-header">
+              <div class="card-title">Create Institutional User</div>
+            </div>
+            <div class="card-body">
+              <form id="create-user-form" onsubmit="handleCreateUser(event)"
+                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); align-items: end;">
+                <div class="form-group">
+                  <label class="form-label" for="new-user-name">Full Name</label>
+                  <input class="form-input" id="new-user-name" type="text" placeholder="Prof. Jane Doe" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-user-email">Email</label>
+                  <input class="form-input" id="new-user-email" type="email" placeholder="user@eduplus.demo" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-user-password">Temporary Password (min 8 chars)</label>
+                  <input class="form-input" id="new-user-password" type="password" minlength="8" placeholder="••••••••"
+                    required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-user-role">Role</label>
+                  <select class="form-select" id="new-user-role">
+                    <option value="coordinator">Timetable Coordinator</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="student">Student</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; padding-bottom: 10px;">
+                  <input type="checkbox" id="new-user-can-approve" />
+                  <label for="new-user-can-approve" style="font-size: var(--text-xs); font-weight: 600;">Can
+                    Approve/Publish</label>
+                </div>
+                <div>
+                  <button class="btn btn-primary w-full" type="submit">+ Create User</button>
+                </div>
+              </form>
             </div>
           </div>
 
           <div class="card">
-            <div class="card-header"><div class="card-title">Proposed Rescheduling &amp; Cancellations</div></div>
-            <div class="card-body" id="absence-proposal-result">
-              <div class="empty-state">
-                <div class="empty-state-icon">🩺</div>
-                <div class="empty-state-title">No proposal generated yet</div>
-                <div class="empty-state-desc">Select unavailable teachers &amp; days on the left (or type into the 🤖 AI Assistant) to analyze published sessions.</div>
-              </div>
+            <div class="card-header">
+              <div class="card-title">Registered Accounts</div>
+              <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers()">↻ Refresh</button>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name / Email</th>
+                    <th>Role</th>
+                    <th>Approval Rights</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body">
+                  <tr>
+                    <td colspan="5" class="text-muted">Loading users…</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: REQUEST INBOX                                                -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-requests" class="panel hidden" aria-label="Teacher request inbox">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Request Inbox</h1>
-            <p class="section-desc">Teacher scheduling requests — pending review</p>
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PANEL: AUDIT LOGS (ADMIN ONLY)                                      -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <section id="panel-audit" class="panel hidden" aria-label="Security and operational audit logs">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Audit Logs</h1>
+              <p class="section-desc">Immutable trail of authentication, role changes, timetable approvals, and
+                publications</p>
+            </div>
+            <button class="btn btn-secondary" onclick="loadAuditLogs()">↻ Refresh Logs</button>
           </div>
-        </div>
 
-        <div class="alert alert-info" role="note" id="requests-mode-banner" style="margin-bottom: var(--sp-5);">
-          <span class="alert-icon">ℹ</span>
-          <span id="requests-mode-text">
-            <strong>Demo requests only.</strong> The backend is not connected, so Approve/Reject here update local demo state only.
-          </span>
-        </div>
-
-        <div class="card" id="requests-card">
-          <div id="requests-list"><!-- Populated by JS --></div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: QUERY INBOX                                                  -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-queries" class="panel hidden" aria-label="Teacher and student query inbox">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Query Inbox</h1>
-            <p class="section-desc">Questions from teachers and students in your department</p>
+          <div class="card">
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Target Entity</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body">
+                  <tr>
+                    <td colspan="5" class="text-muted">Loading audit logs…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div id="queries-list"></div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: USERS & ROLES (ADMIN ONLY)                                   -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-users" class="panel hidden" aria-label="User and role management">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Users &amp; Roles</h1>
-            <p class="section-desc">Manage institutional accounts, role assignments, and timetable approval permissions</p>
-          </div>
-          <span class="badge badge-orange">Admin Only</span>
-        </div>
+      </div><!-- /page-content -->
+    </div><!-- /main-content -->
+  </div><!-- /app-layout -->
 
-        <div class="card" style="margin-bottom: var(--sp-5);">
-          <div class="card-header">
-            <div class="card-title">Create Institutional User</div>
-          </div>
-          <div class="card-body">
-            <form id="create-user-form" onsubmit="handleCreateUser(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); align-items: end;">
-              <div class="form-group">
-                <label class="form-label" for="new-user-name">Full Name</label>
-                <input class="form-input" id="new-user-name" type="text" placeholder="Prof. Jane Doe" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="new-user-email">Email</label>
-                <input class="form-input" id="new-user-email" type="email" placeholder="user@eduplus.demo" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="new-user-password">Temporary Password (min 8 chars)</label>
-                <input class="form-input" id="new-user-password" type="password" minlength="8" placeholder="••••••••" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="new-user-role">Role</label>
-                <select class="form-select" id="new-user-role">
-                  <option value="coordinator">Timetable Coordinator</option>
-                  <option value="teacher">Teacher</option>
-                  <option value="student">Student</option>
-                  <option value="admin">Administrator</option>
-                </select>
-              </div>
-              <div style="display: flex; align-items: center; gap: 6px; padding-bottom: 10px;">
-                <input type="checkbox" id="new-user-can-approve" />
-                <label for="new-user-can-approve" style="font-size: var(--text-xs); font-weight: 600;">Can Approve/Publish</label>
-              </div>
-              <div>
-                <button class="btn btn-primary w-full" type="submit">+ Create User</button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Registered Accounts</div>
-            <button class="btn btn-secondary btn-sm" onclick="loadAdminUsers()">↻ Refresh</button>
-          </div>
-          <div class="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name / Email</th>
-                  <th>Role</th>
-                  <th>Approval Rights</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="users-table-body">
-                <tr><td colspan="5" class="text-muted">Loading users…</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <!-- PANEL: AUDIT LOGS (ADMIN ONLY)                                      -->
-      <!-- ═══════════════════════════════════════════════════════════════════ -->
-      <section id="panel-audit" class="panel hidden" aria-label="Security and operational audit logs">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">Audit Logs</h1>
-            <p class="section-desc">Immutable trail of authentication, role changes, timetable approvals, and publications</p>
-          </div>
-          <button class="btn btn-secondary" onclick="loadAuditLogs()">↻ Refresh Logs</button>
-        </div>
-
-        <div class="card">
-          <div class="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Timestamp (UTC)</th>
-                  <th>Actor</th>
-                  <th>Action</th>
-                  <th>Target Entity</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody id="audit-table-body">
-                <tr><td colspan="5" class="text-muted">Loading audit logs…</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-    </div><!-- /page-content -->
-  </div><!-- /main-content -->
-</div><!-- /app-layout -->
-
-<!-- Session detail modal -->
-<div class="modal-backdrop" id="session-modal" role="dialog" aria-modal="true" aria-label="Session details" onclick="closeModal('session-modal')">
-  <div class="modal" onclick="event.stopPropagation()">
-    <div class="modal-header">
-      <div class="modal-title" id="modal-title">Session Details</div>
-      <button class="modal-close" onclick="closeModal('session-modal')" aria-label="Close">✕</button>
-    </div>
-    <div class="modal-body" id="modal-body"></div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal('session-modal')">Close</button>
+  <!-- Session detail modal -->
+  <div class="modal-backdrop" id="session-modal" role="dialog" aria-modal="true" aria-label="Session details"
+    onclick="closeModal('session-modal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Session Details</div>
+        <button class="modal-close" onclick="closeModal('session-modal')" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('session-modal')">Close</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Toast container -->
-<div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-<script src="src/js/api.js"></script>
-<script src="src/data/mockData.js"></script>
-<script src="src/js/admin.js"></script>
-<script src="src/js/chatbot.js"></script>
+  <script src="src/js/api.js"></script>
+  <script src="src/data/mockData.js"></script>
+  <script src="src/js/admin.js"></script>
+  <script src="src/js/chatbot.js"></script>
 </body>
+
 </html>

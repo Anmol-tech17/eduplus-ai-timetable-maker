@@ -112,9 +112,9 @@
 
     const timeoutMs = options.timeoutMs || (
       endpoint.includes("/timetable/generate") ||
-      endpoint.includes("/timetable/repair") ||
-      endpoint.includes("/timetable/absence-plans") ||
-      endpoint.includes("/assistant/chat")
+        endpoint.includes("/timetable/repair") ||
+        endpoint.includes("/timetable/absence-plans") ||
+        endpoint.includes("/assistant/chat")
         ? 120000
         : 20000
     );
