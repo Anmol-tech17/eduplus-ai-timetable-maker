@@ -94,7 +94,7 @@ def build_grounding_context(
     if dept_id_str:
         subj_query = subj_query.filter(Subject.department_id == dept_id_str)
     subjects_db = subj_query.all()
-    subjects = [{"id": str(s.id), "name": s.name, "code": s.code} for s in subjects_db]
+    subjects = [{"id": str(s.id), "name": s.name, "code": s.code, "short_name": s.short_name} for s in subjects_db]
 
     return {
         "department_id": dept_id_str,

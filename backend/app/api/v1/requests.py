@@ -30,6 +30,7 @@ from backend.app.schemas.security import (
     TeacherRequestReview,
 )
 from backend.app.services.audit import record_audit_event
+from backend.app.services.notifications import create_user_notification
 
 router = APIRouter(prefix="/requests", tags=["Teacher Requests"])
 
@@ -195,6 +196,21 @@ def review_teacher_request(
     req.status = payload.decision
     req.reviewed_by = current_user.id
     req.review_comment = payload.comment
+
+    if req.submitted_by:
+        create_user_notification(
+            db=db,
+            user_id=req.submitted_by,
+            notification_type="request_reviewed",
+            title=f"Schedule Request {payload.decision.capitalize()}",
+            message=(
+                f"Your {req.request_type} request was {payload.decision}."
+                + (f" Note: {payload.comment}" if payload.comment else "")
+            ),
+            department_id=req.department_id,
+            related_entity_type="TEACHER_REQUEST",
+            related_entity_id=req.id,
+        )
 
     record_audit_event(
         db=db,

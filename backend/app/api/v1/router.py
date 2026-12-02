@@ -18,6 +18,10 @@ from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.users import router as users_router
 from backend.app.api.v1.requests import router as requests_router
 from backend.app.api.v1.queries import router as queries_router
+from backend.app.api.v1.data_management import router as data_router
+from backend.app.api.v1.absences import router as absences_router
+from backend.app.api.v1.notifications import router as notifications_router
+from backend.app.api.v1.assistant import router as assistant_router
 
 api_v1_router = APIRouter()
 
@@ -26,6 +30,10 @@ api_v1_router.include_router(auth_router)
 api_v1_router.include_router(users_router)
 api_v1_router.include_router(requests_router)
 api_v1_router.include_router(queries_router)
+api_v1_router.include_router(data_router)
+api_v1_router.include_router(absences_router)
+api_v1_router.include_router(notifications_router)
+api_v1_router.include_router(assistant_router)
 api_v1_router.include_router(departments_router)
 api_v1_router.include_router(academic_years_router)
 api_v1_router.include_router(divisions_router)

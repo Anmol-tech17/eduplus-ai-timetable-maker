@@ -15,7 +15,7 @@ from backend.app.models.academic import (
     EnrollmentGroup, EnrollmentGroupOverlap
 )
 from backend.app.models.room import Room, RoomCapability
-from backend.app.models.faculty import Teacher
+from backend.app.models.faculty import Teacher, TeacherQualification
 from backend.app.models.scheduling import TimeSlot, WorkingDay, DivisionLunchPolicy
 from backend.app.models.security import UserAccount
 
@@ -327,6 +327,45 @@ def seed_database(db: Session = None) -> dict:
                             db.add(req)
                             stats["session_requirements"] += 1
                     db.commit()
+
+        # 10. Baseline Teacher Qualifications (primary + qualified backups for substitution)
+        stats["teacher_qualifications"] = 0
+        subj_by_code = {s.code: s for s in db.query(Subject).filter(Subject.department_id == dept.id).all()}
+        tchr_by_email = {t.email: t for t in db.query(Teacher).filter(Teacher.department_id == dept.id).all()}
+        qual_specs = [
+            ("admin@eduplus.demo", "AIML301", "primary"),
+            ("teacher@eduplus.demo", "AIML301", "primary"),
+            ("r.kumar@eduplus.demo", "AIML301", "secondary"),
+            ("v.singh@eduplus.demo", "AIML302", "primary"),
+            ("k.nair@eduplus.demo", "AIML302", "secondary"),
+            ("s.patel@eduplus.demo", "AIML303", "primary"),
+            ("d.krishnan@eduplus.demo", "AIML303", "secondary"),
+            ("a.desai@eduplus.demo", "AIML304", "primary"),
+            ("s.joshi@eduplus.demo", "AIML304", "primary"),
+            ("r.gupta@eduplus.demo", "AIML304", "secondary"),
+            ("v.singh@eduplus.demo", "AIML305", "primary"),
+            ("k.nair@eduplus.demo", "AIML305", "secondary"),
+            ("m.iyer@eduplus.demo", "AIML306", "primary"),
+            ("d.krishnan@eduplus.demo", "AIML306", "secondary"),
+            ("s.babu@eduplus.demo", "AIML307", "primary"),
+            ("r.gupta@eduplus.demo", "AIML307", "secondary"),
+        ]
+        for temail, scode, qlevel in qual_specs:
+            t_obj = tchr_by_email.get(temail)
+            s_obj = subj_by_code.get(scode)
+            if t_obj and s_obj:
+                exists_q = db.query(TeacherQualification).filter(
+                    TeacherQualification.teacher_id == t_obj.id,
+                    TeacherQualification.subject_id == s_obj.id,
+                ).first()
+                if not exists_q:
+                    db.add(TeacherQualification(
+                        teacher_id=t_obj.id,
+                        subject_id=s_obj.id,
+                        qualification_level=qlevel,
+                    ))
+                    stats["teacher_qualifications"] += 1
+        db.commit()
 
         logger.info(f"Database seed complete: {stats}")
         return stats

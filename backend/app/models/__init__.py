@@ -27,6 +27,7 @@ from backend.app.models.scheduling import (
     DivisionLunchPolicy,
     TeachingAssignment,
     SessionRequirement,
+    InstitutionalHoliday,
 )
 from backend.app.models.timetable import (
     InputSnapshot,
@@ -43,6 +44,12 @@ from backend.app.models.security import (
     UserQuery,
     RevokedToken,
     LoginAttempt,
+)
+from backend.app.models.assistant import (
+    AssistantConversation,
+    AssistantMessage,
+    AbsenceProposal,
+    UserNotification,
 )
 
 __all__ = [
@@ -63,6 +70,7 @@ __all__ = [
     "DivisionLunchPolicy",
     "TeachingAssignment",
     "SessionRequirement",
+    "InstitutionalHoliday",
     "InputSnapshot",
     "GenerationRun",
     "TimetableVersion",
@@ -75,5 +83,9 @@ __all__ = [
     "UserQuery",
     "RevokedToken",
     "LoginAttempt",
+    "AssistantConversation",
+    "AssistantMessage",
+    "AbsenceProposal",
+    "UserNotification",
 ]
 

@@ -6,7 +6,7 @@ EduPlus AI Timetable Maker — Scheduling Configuration & Teaching Assignment Mo
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, SmallInteger, Boolean, Time, ForeignKey,
+    Column, String, SmallInteger, Boolean, Time, Date, ForeignKey,
     DateTime, UniqueConstraint, CheckConstraint, JSON, Uuid
 )
 from sqlalchemy.orm import relationship
@@ -98,4 +98,23 @@ class SessionRequirement(Base):
     )
 
     teaching_assignment = relationship("TeachingAssignment", back_populates="session_requirements")
+
+
+class InstitutionalHoliday(Base):
+    """Institutional holidays / non-teaching dates per department."""
+    __tablename__ = "institutional_holidays"
+
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    department_id = Column(Uuid, ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True)
+    holiday_date = Column(Date, nullable=False)
+    name = Column(String(128), nullable=False)
+    is_full_day = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("department_id", "holiday_date", name="uq_dept_holiday_date"),
+    )
+
+    department = relationship("Department")
+
 

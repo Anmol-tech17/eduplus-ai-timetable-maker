@@ -68,6 +68,7 @@ from backend.app.schemas.timetable import (
 )
 from backend.app.services.audit import record_audit_event
 from backend.app.services.job_runner import generation_job_manager
+from backend.app.services.notifications import notify_timetable_published
 
 router = APIRouter(prefix="/timetable", tags=["Timetable"])
 
@@ -759,6 +760,8 @@ def publish_version(
     version.status = "published"
     version.published_at = datetime.utcnow()
     version.published_by = current_user.id
+
+    notify_timetable_published(db, version)
 
     record_audit_event(
         db=db,

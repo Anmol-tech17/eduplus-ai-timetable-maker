@@ -29,6 +29,7 @@ from backend.app.schemas.security import (
     UserQueryRespond,
 )
 from backend.app.services.audit import record_audit_event
+from backend.app.services.notifications import create_user_notification
 
 router = APIRouter(prefix="/queries", tags=["Queries"])
 
@@ -184,6 +185,18 @@ def respond_to_query(
     item.response = payload.response.strip()
     item.responded_by = current_user.id
     item.responded_at = datetime.utcnow()
+
+    if item.submitted_by:
+        create_user_notification(
+            db=db,
+            user_id=item.submitted_by,
+            notification_type="query_answered",
+            title="Your Query Has Been Answered",
+            message=f"Coordinator replied to your '{item.category}' query: {item.response[:160]}",
+            department_id=item.department_id,
+            related_entity_type="USER_QUERY",
+            related_entity_id=item.id,
+        )
 
     record_audit_event(
         db=db,

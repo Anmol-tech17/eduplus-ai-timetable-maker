@@ -316,8 +316,13 @@ class _CPSATEngine:
                     clash = True
                 elif ps.target_group_type == "division" and assignment.division_id == ps.target_group_id:
                     clash = True
-                elif ps.target_group_type == "batch" and assignment.batch_id == ps.target_group_id:
-                    clash = True
+                elif ps.target_group_type == "batch":
+                    if assignment.batch_id == ps.target_group_id:
+                        clash = True
+                    elif assignment.batch_id is None:
+                        b_info = self.batch_map.get(ps.target_group_id)
+                        if b_info and b_info.division_id == assignment.division_id:
+                            clash = True
 
                 if clash:
                     self.model.Add(var == 0)
